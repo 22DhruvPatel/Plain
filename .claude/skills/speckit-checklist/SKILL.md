@@ -199,9 +199,9 @@ You **MUST** consider the user input before proceeding (if not empty).
    **EXAMPLES BY QUALITY DIMENSION**:
 
    Completeness:
-   - "Are error handling requirements defined for all API failure modes? [Gap]"
+   - "Are error handling requirements defined for all API failure modes? [not defined, set the best]"
    - "Are accessibility requirements specified for all interactive elements? [Completeness]"
-   - "Are mobile breakpoint requirements defined for responsive layouts? [Gap]"
+   - "Are mobile breakpoint requirements defined for responsive layouts? [No]"
 
    Clarity:
    - "Is 'fast loading' quantified with specific timing thresholds? [Clarity, Spec §NFR-2]"
