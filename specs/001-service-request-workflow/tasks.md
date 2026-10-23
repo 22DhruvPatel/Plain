@@ -26,11 +26,11 @@ always include `[US1]`, `[US2]`, or `[US3]`; role tags identify the affected act
 **Purpose**: Create the minimal runnable application, local database configuration, and test tools.
 Do not add customer, Technician, or Administrator screens in this phase.
 
-- [ ] T001 Initialize the npm project and add the constitution-required runtime packages in `package.json` and `package-lock.json`.
-- [ ] T002 Configure Vite, strict TypeScript, ESLint, and lint/typecheck/build scripts in `vite.config.ts`, `tsconfig.json`, `eslint.config.js`, and `package.json`.
-- [ ] T003 Add the minimal React entry shell and global styles in `src/main.tsx`, `src/App.tsx`, and `src/styles/base.css`.
-- [ ] T004 Configure local Supabase and add variable names with empty values only in `supabase/config.toml` and `.env.example`; never add secret values.
-- [ ] T005 Configure Vitest and Testing Library and add one passing render smoke test in `vitest.config.ts`, `tests/setup.ts`, and `tests/unit/app.test.tsx`.
+- [X] T001 Initialize the npm project and add the constitution-required runtime packages in `package.json` and `package-lock.json`.
+- [X] T002 Configure Vite, strict TypeScript, ESLint, and lint/typecheck/build scripts in `vite.config.ts`, `tsconfig.json`, `eslint.config.mjs`, and `package.json`.
+- [X] T003 Add the minimal Vite HTML entry and React shell with global styles in `index.html`, `src/main.tsx`, `src/App.tsx`, and `src/styles/base.css`.
+- [X] T004 Configure local Supabase and add variable names with empty values only in `supabase/config.toml` and `.env.example`; never add secret values.
+- [X] T005 Configure Vitest and add a server-rendered React smoke test with no DOM simulator in `vitest.config.ts` and `tests/unit/app.test.tsx`.
 
 **Checkpoint**: Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, and
 `npm run build`. Confirm the local Supabase CLI is available with `npx supabase --version`.
@@ -42,26 +42,28 @@ Do not add customer, Technician, or Administrator screens in this phase.
 **Purpose**: Complete migrations, grants, RLS, and direct-database security tests before creating
 any screens. This phase blocks every user story.
 
-- [ ] T006 Confirm the exact canonical `roles.role_name` values and obtain approved CAD prices and risk tiers for all published services; record decisions and the compatibility check in `specs/001-service-request-workflow/plan.md` and `supabase/README.md`.
+- [X] T006 Decision gate: record urgency (`Low`, `Normal`, `Urgent`; display/sort only, no timers or SLAs), optional preferred-time timestamp in the business time zone (preference, not booking), Administrator bootstrap paths, canonical roles, and the approved development prices ($90 New Employee Setup, $45 Account and Password Recovery, $95 Network Check CAD before tax) in `specs/001-service-request-workflow/plan.md`; record the approved service eligibility matrix (Standard and Experienced for read-only Network Check; Experienced only for Account and Password Recovery and New Employee Setup) before dependent tasks.
 - [ ] T007 Add the versioned roles, businesses, and one-Customer-per-business profile migration in `supabase/migrations/20261018000100_roles_businesses_profiles.sql`; stop if the existing role schema is incompatible.
 - [ ] T008 Add the versioned fixed-price CAD catalog migration and constraints in `supabase/migrations/20261018000200_service_catalog.sql`.
 - [ ] T009 Add service request, assignment, status-history, and Administrator audit tables, keys, indexes, and status constraints in `supabase/migrations/20261018000300_request_and_audit_tables.sql`.
-- [ ] T010 Add canonical role rows, approved catalog offerings, and synthetic non-production-only data in `supabase/seed.sql`; do not seed reusable passwords or real client data.
-- [ ] T011 Add least-privilege grants and separate operation-specific RLS policies for `roles`, `businesses`, and `user_profiles` in `supabase/migrations/20261018000400_identity_rls.sql`.
-- [ ] T012 Add least-privilege grants and separate operation-specific RLS policies for `service_catalog`, `service_requests`, `request_assignments`, `request_status_history`, and `admin_audit_events` in `supabase/migrations/20261018000500_workflow_rls.sql`.
-- [ ] T013 [P] Add pgTAP tests for every `roles` table grant and SELECT/INSERT/UPDATE/DELETE policy in `supabase/tests/roles_rls.test.sql`.
-- [ ] T014 [P] Add pgTAP tests for every `businesses` table grant and SELECT/INSERT/UPDATE/DELETE policy, including Customer ownership and Technician-assigned context, in `supabase/tests/businesses_rls.test.sql`.
-- [ ] T015 [P] Add pgTAP tests for every `user_profiles` table grant and SELECT/INSERT/UPDATE/DELETE policy, including attempts to alter role and business ownership, in `supabase/tests/user_profiles_rls.test.sql`.
-- [ ] T016 [P] Add pgTAP tests for every `service_catalog` table grant and SELECT/INSERT/UPDATE/DELETE policy in `supabase/tests/service_catalog_rls.test.sql`.
-- [ ] T017 [P] Add pgTAP tests for every `service_requests` table grant and SELECT/INSERT/UPDATE/DELETE policy for Customer, Technician, Administrator, and anon roles in `supabase/tests/service_requests_rls.test.sql`.
-- [ ] T018 [P] Add pgTAP tests for every `request_assignments` table grant and SELECT/INSERT/UPDATE/DELETE policy, including assigned and unassigned Technicians, in `supabase/tests/request_assignments_rls.test.sql`.
-- [ ] T019 [P] Add pgTAP tests for every `request_status_history` table grant and SELECT/INSERT/UPDATE/DELETE policy, proving history cannot be edited or deleted, in `supabase/tests/request_status_history_rls.test.sql`.
-- [ ] T020 [P] Add pgTAP tests for every `admin_audit_events` table grant and SELECT/INSERT/UPDATE/DELETE policy, proving only the audited Administrator path can read and append events, in `supabase/tests/admin_audit_events_rls.test.sql`.
-- [ ] T021 Add direct database cross-business isolation tests for Business A versus Business B reads, guessed IDs, inserts, updates, deletes, and unchanged-row assertions in `supabase/tests/cross_business_isolation.test.sql`.
+- [ ] T010 [Administrator, Technician] Add canonical role/catalog seed data and implement the local-only idempotent seed script in `supabase/seed.sql`, `scripts/seed-dev.mjs`, and `tests/seed/seed-dev.test.mjs`; register `npm run seed:dev` and `npm run test:seed` in `package.json`; provision exactly one Administrator, two Standard and two Experienced Technicians marked `dev_verified` for synthetic local tests, with Network Check permitted to both tiers and the other two services Experienced-only; require a positively identified `localhost` or `127.0.0.1` target AND `ALLOW_DEV_SEED=true`, exiting non-zero without writes if either check fails or target detection is uncertain; test local success, hosted/production refusal, missing opt-in refusal, and duplicate-free rerun; exclude the script from production builds and deployment.
+- [ ] T011 [P] [Customer, Technician, Administrator] Write pgTAP tests for `roles` grants and SELECT/INSERT/UPDATE/DELETE behavior in `supabase/tests/roles_rls.test.sql`; run before policies and record expected red failures for allowed access or denied writes.
+- [ ] T012 [P] [Customer, Technician, Administrator] Write pgTAP tests for `businesses` grants and SELECT/INSERT/UPDATE/DELETE behavior, including Customer ownership and assigned-Technician context, in `supabase/tests/businesses_rls.test.sql`; run before policies and record expected red failures.
+- [ ] T013 [P] [Customer, Technician, Administrator] Write pgTAP tests for `user_profiles` grants and SELECT/INSERT/UPDATE/DELETE behavior, including role/business tampering and Technician attempts to read/write `technician_tier` or `dev_verified`, in `supabase/tests/user_profiles_rls.test.sql`; run before policies and record expected red failures.
+- [ ] T014 [P] [Customer, Technician, Administrator] Write pgTAP tests for `service_catalog` grants and SELECT/INSERT/UPDATE/DELETE behavior in `supabase/tests/service_catalog_rls.test.sql`; run before policies and record expected red failures.
+- [ ] T015 [P] [Customer, Technician, Administrator] Write pgTAP tests for `service_requests` grants and SELECT/INSERT/UPDATE/DELETE behavior for Customer, Technician, Administrator, and anon in `supabase/tests/service_requests_rls.test.sql`; run before policies and record expected red failures.
+- [ ] T016 [P] [Technician, Administrator] Write pgTAP tests for `request_assignments` grants and SELECT/INSERT/UPDATE/DELETE behavior, including assigned/unassigned Technician access and denied Administrator writes, in `supabase/tests/request_assignments_rls.test.sql`; run before policies and record expected red failures.
+- [ ] T017 [P] [Customer, Technician, Administrator] Write pgTAP tests for `request_status_history` grants and SELECT/INSERT/UPDATE/DELETE behavior, proving history is append-only, in `supabase/tests/request_status_history_rls.test.sql`; run before policies and record expected red failures.
+- [ ] T018 [P] [Administrator] Write pgTAP tests for `admin_audit_events` grants and SELECT/INSERT/UPDATE/DELETE behavior, proving only the audited Administrator path can read and trusted operations can append, in `supabase/tests/admin_audit_events_rls.test.sql`; run before policies and record expected red failures.
+- [ ] T019 Add least-privilege grants and separate operation-specific RLS policies for `roles`, `businesses`, and `user_profiles` in `supabase/migrations/20261018000400_identity_rls.sql`.
+- [ ] T020 Add least-privilege grants and separate operation-specific RLS policies for `service_catalog`, `service_requests`, `request_assignments`, `request_status_history`, and `admin_audit_events` in `supabase/migrations/20261018000500_workflow_rls.sql`.
+- [ ] T021 [Customer] Add direct database cross-business isolation tests for Business A versus Business B reads, guessed IDs, inserts, updates, deletes, and unchanged-row assertions in `supabase/tests/cross_business_isolation.test.sql`.
 
-**Checkpoint**: Before any screen work, run `npx supabase start`, `npx supabase db reset`, and
-`npx supabase test db`. Every table policy test and the explicit cross-business isolation suite must
-pass; denied writes must also prove the targeted row remains unchanged.
+**Checkpoint**: Run `npx supabase start` and `npx supabase db reset`; run `npm run test:seed`; write
+and run T011-T018 before policy migrations, confirming each suite fails on missing/too-open policy
+behavior; then apply T019-T020 and rerun `npx supabase test db` plus the T021 cross-business suite.
+All policy suites and seed checks must pass before any screen task begins; denied writes must also
+prove the targeted row remains unchanged.
 
 ---
 
@@ -78,7 +80,7 @@ request with no payment, and confirm the Customer sees only that business's requ
 - [ ] T022 [P] [US1] [Customer] Add pgTAP tests for atomic Customer/business signup, ownership derived from the authenticated user, and rejection of browser-supplied roles in `supabase/tests/customer_signup.test.sql`.
 - [ ] T023 [P] [US1] [Customer] Add pgTAP tests for request submission validation, fixed service ownership, `Submitted` initial state, and zero payment fields in `supabase/tests/create_request.test.sql`.
 - [ ] T024 [P] [US1] [Customer] Add signup form tests for required business fields, keyboard labels, validation messages, and safe errors in `tests/components/SignUpPage.test.tsx`.
-- [ ] T025 [P] [US1] [Customer] Add catalog and request-form tests for CAD prices, missing fields, urgency, optional preferred time, credential warning, and absence of payment collection in `tests/components/CustomerServiceRequest.test.tsx`.
+- [ ] T025 [P] [US1] [Customer] Add catalog and request-form tests for CAD prices, missing fields, urgency, optional preferred time, credential warning, absence of payment collection, and Network Check read-only/no-credentials behavior in `tests/components/CustomerServiceRequest.test.tsx`.
 
 ### Implementation for User Story 1
 
@@ -102,32 +104,33 @@ step.
 
 ## Phase 4: User Story 2 - Plain Assigns a Request (Priority: P2)
 
-**Goal**: Plain automatically assigns a submitted request to an eligible Technician by risk and
-experience; an Administrator can inspect the queue but cannot manually assign or override.
+**Goal**: Plain assigns to the eligible Technician with the fewest open requests using atomic
+database matching; Administrators can view decisions and audit records but cannot assign or reassign.
 
-**Independent Test**: Use synthetic local-only Technician fixtures at known tiers and workload
-counts; verify correct assignment, no-eligible behavior, deterministic tie-breaks, and Administrator
-queue visibility.
+**Independent Test**: Use eligible local-only Technician fixtures with known open-request counts;
+verify fewest-open assignment, stable-ID ties, no-eligible awaiting state, rule-v1 count auditing,
+automatic retry, and denied Administrator assignment writes.
 
 ### Tests for User Story 2
 
-- [ ] T036 [P] [US2] [Technician] Add pgTAP tests using synthetic local fixtures for risk-tier eligibility, fewer-completed-work preference, workload and recency tie-breaks, stable final tie-break, no eligible Technician, and idempotent retry in `supabase/tests/request_matching.test.sql`.
-- [ ] T037 [P] [US2] [Administrator] Add pgTAP tests for audited all-request queue reads, redacted fields, unauthorized roles, and denied direct table writes in `supabase/tests/admin_request_queue.test.sql`.
+- [ ] T036 [P] [US2] [Technician] Add unit tests in `tests/unit/matching/assignTechnician.test.ts` proving a Standard Technician can receive Network Check, cannot receive Account and Password Recovery or New Employee Setup, a higher-tier request awaits assignment when only Standard Technicians exist, and among eligible Technicians the fewest-open rule/stable-ID tie-break/no-eligible behavior is correct.
+- [ ] T037 [P] [US2] [Technician, Administrator] Add database tests that submit concurrent requests and assert candidate open-request counts stay correct, no request is assigned twice, and no two concurrent decisions use stale counts; also deny Administrator INSERT/UPDATE/DELETE on assignment records in `supabase/tests/assignment_concurrency.test.sql` and `supabase/tests/admin_assignment_write_denied.test.sql`.
 
 ### Implementation for User Story 2
 
-- [ ] T038 [US2] [Technician] Add a deterministic database matching operation that enforces approved risk/experience tiers and tie-breaks, uses only synthetic development eligibility locally, and cannot authorize real work in `supabase/migrations/20261018000800_automatic_assignment.sql`.
-- [ ] T039 [US2] [Technician] Update request submission to invoke matching atomically and leave unmatched requests `Submitted` in `supabase/migrations/20261018000900_match_on_request_submission.sql`.
-- [ ] T040 [US2] [Administrator] Add an audited, role-checked Administrator request-queue read operation in `supabase/migrations/20261018001000_admin_request_queue.sql`.
-- [ ] T041 [P] [US2] [Administrator] Add queue loading, empty, error, pagination, and no-eligible-match component tests in `tests/components/AdminRequestQueue.test.tsx`.
-- [ ] T042 [US2] [Administrator] Implement the paginated Administrator queue with no assign or override control in `src/pages/admin/RequestsPage.tsx` and `src/components/service-requests/AdminRequestQueue.tsx`.
+- [ ] T038 [US2] [Technician] Implement FR-009 rule v1 in `supabase/migrations/20261018000800_automatic_assignment.sql`: select the eligible Technician with fewest open requests, tie-break by stable Technician ID, and append an audit record containing all eligible candidates' open-request counts and the selected Technician's count; execute selection and assignment in one transaction with candidate row locking (for example `FOR UPDATE SKIP LOCKED`).
+- [ ] T039 [US2] [Technician] Update request submission and eligibility-change handling to invoke atomic assignment; move no-eligible requests to `Awaiting assignment`, retry automatically when eligibility changes, and configure the read-only alert threshold with a 15-minute default in `supabase/migrations/20261018000900_match_on_request_submission.sql`.
+- [ ] T040 [US2] [Administrator] Add a role-checked, read-only Administrator operation for all requests, assignment decisions, audit records, and requests past the configurable awaiting-assignment threshold in `supabase/migrations/20261018001000_admin_request_queue.sql`.
+- [ ] T041 [P] [US2] [Administrator] Add queue loading, empty, error, pagination, aged-alert, and no-assignment-control component tests in `tests/components/AdminRequestQueue.test.tsx`.
+- [ ] T042 [US2] [Administrator] Implement the paginated read-only Administrator request and aged-awaiting alert views without assign/reassign controls in `src/pages/admin/RequestsPage.tsx` and `src/components/service-requests/AdminRequestQueue.tsx`.
 - [ ] T043 [US2] [Administrator] Add the Administrator route guard for navigation only in `src/pages/admin/AdminRoutes.tsx`; retain database authorization for all queue data.
-- [ ] T044 [US2] [Administrator] Add an end-to-end test that submits a synthetic request, checks automatic eligible assignment and unmatched behavior, and verifies the Administrator cannot override it in `tests/e2e/automatic-assignment.spec.ts`.
+- [ ] T044 [US2] [Administrator] Add an end-to-end test that submits a synthetic request, checks rule-v1 assignment and unmatched retry behavior, and verifies UI/API assignment and reassignment attempts by Administrator are denied in `tests/e2e/automatic-assignment.spec.ts`.
 
 **Checkpoint**: Run `npx supabase test db`, `npm run test:unit`, and
 `npx playwright test tests/e2e/automatic-assignment.spec.ts`; then inspect an assigned and an
-unmatched synthetic request locally. No real verification provider or Administrator technician
-verification screen is part of this phase.
+`Awaiting assignment` synthetic request locally. Verify concurrent requests preserve counts and
+Administrators have no assignment write path. No real verification provider or verification screen
+is part of this phase.
 
 ---
 
@@ -164,14 +167,16 @@ owning Customer see the same final status and exactly one history record per tra
 **Purpose**: Verify usability, bounded data access, and all merge gates without broadening product
 scope.
 
-- [ ] T052 [P] Add pagination and RLS-filter query-plan checks using large synthetic datasets in `supabase/tests/request_list_pagination.test.sql`.
-- [ ] T053 [P] Add keyboard navigation, visible focus, labeled fields, and mobile viewport checks for Customer, Technician, and Administrator flows in `tests/e2e/accessibility-and-responsive.spec.ts`.
+- [ ] T052 [P] [Customer, Technician, Administrator] Seed exactly 500 businesses, 5,000 users, and 50,000 service requests and run 20 concurrent k6 virtual users for 15 minutes against request-list and status views on the staging Supabase project in a Canadian region using the production-planned plan tier; assert p95 under 500 ms and error rate under 1%, then as supporting sub-steps inspect indexes and query plans in `supabase/seed/load-profile.sql`, `tests/load/request-views.js`, and `supabase/tests/request_list_pagination.test.sql`; a local run is smoke-only and does not satisfy SC-007.
+- [ ] T053 [P] [Customer, Technician, Administrator] Add keyboard navigation, visible focus, labeled fields, and mobile viewport checks for all role flows in `tests/e2e/accessibility-and-responsive.spec.ts`.
 - [ ] T054 Run the full lint, typecheck, unit, per-table pgTAP, E2E, and build gates and update the tested command sequence in `specs/001-service-request-workflow/quickstart.md`.
+- [ ] T055 [P] [Customer] After implementation, run a moderated usability session with 10 representative staff members from small offices; record whether at least 9/10 complete request creation in five minutes and at least 9/10 identify status/next step without help in `specs/001-service-request-workflow/usability-results.md`; this is post-implementation validation and does not block code completion.
 
 **Checkpoint**: Run `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npx supabase test db`,
 `npm run test:e2e`, and `npm run build`. These tests use synthetic data only. This checkpoint does
-not certify one-million-account capacity; peak concurrency and production load targets remain
-open before any capacity claim.
+not certify capacity beyond SC-007's exact staging profile. Run T052 on the specified staging
+project; use local runs only as smoke checks. T055 occurs after implementation and does not block
+code completion.
 
 ---
 
@@ -203,7 +208,9 @@ open before any capacity claim.
 - In US1, T024-T025 are independent component tests after the database operation contracts exist;
   catalog and signup work can proceed on separate files after shared setup.
 - In US2, T036-T037 are independent database test files; matching and Administrator queue work can
-  proceed separately after their own tests, but the final browser journey depends on both.
+- In US2, T036 is a deterministic unit-test file and T037 contains independent database concurrency
+  and Administrator-write-denial suites; both precede the matching migration, and the final browser
+  journey depends on assignment and queue behavior.
 - In US3, T045-T046 are independent tests; the Technician service and Customer history component
   touch separate files after the transition contract is fixed.
 - The task owner is a solo developer: parallel markers identify independent work only and do not
@@ -225,8 +232,9 @@ T020 admin_audit_events_rls.test.sql
 
 ```text
 User Story 2 tests:
-T036 supabase/tests/request_matching.test.sql
-T037 supabase/tests/admin_request_queue.test.sql
+T036 tests/unit/matching/assignTechnician.test.ts
+T037 supabase/tests/assignment_concurrency.test.sql
+T037 supabase/tests/admin_assignment_write_denied.test.sql
 ```
 
 ## Implementation Strategy

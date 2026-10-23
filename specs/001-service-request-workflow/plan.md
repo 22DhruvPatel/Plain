@@ -1,19 +1,21 @@
+**Decisions Confirmed (2026-10-23)**
 # Implementation Plan: Customer Service Request Workflow
 
 **Branch**: `001-service-request-workflow` | **Date**: 2026-10-17 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `spec.md`; assignment, scale, role cardinality, and
-experience-priority decisions are recorded in its Clarifications section.
+**Input**: Feature specification from `spec.md`; assignment, scale, and role-cardinality decisions
+are recorded in its Clarifications section.
 
 ## Summary
 
 Plain's first slice lets one Customer create a business, select a fixed-price CAD service, submit a
-request without paying, and track it through completion. Plain assigns each new request to an
-eligible Technician with the fewest open requests; an Administrator may override an assignment
-with a reason and an audit record. Technicians see only assigned work; Administrators can review
-all requests. A local/development-only seed script provisions synthetic eligible Technicians. All
-test data is synthetic. This creates the first complete service workflow while preserving
-database-enforced privacy and a durable status audit trail.
+request without paying, and track it through completion. Plain assigns each new request in a single
+database transaction to the eligible Technician with the fewest open requests, using row locks to
+prevent concurrent requests from selecting based on stale counts. Administrators can view requests,
+assignment decisions, audit records, and overdue awaiting-assignment alerts, but cannot assign or
+reassign. A guarded local-only seed script provisions one synthetic Administrator and several
+synthetic eligible Technicians. All test data is synthetic. This creates the first complete service
+workflow while preserving database-enforced privacy and a durable status audit trail.
 
 This is an initial application scaffold: the repository currently contains no application source,
 package manifest, Supabase project, migrations, or schema to extend.
@@ -27,9 +29,9 @@ package manifest, Supabase project, migrations, or schema to extend.
 - **A Canada Central Supabase project** is the preferred hosted region because it is available and
   aligns with the constitution's Canadian residency preference. Region choice does not itself prove
   legal compliance.
-- **Vitest** covers business rules, form validation, and UI behavior. **pgTAP** tests each database
-  table's RLS and grants. **Playwright** is the one proposed end-to-end tool because this slice has
-  multiple authenticated roles and must prove a complete request journey in a browser.
+- **Vitest** covers business rules and pure form validation without a simulated browser DOM. The
+  initial smoke test uses React DOM server rendering. **pgTAP** tests each database table's RLS and
+  grants. **Playwright** proves the multi-role request workflow in a browser.
 - **k6** measures the specified seeded workload with 20 concurrent users and verifies the
   request-list/status-view p95 target in the target environment.
 - **Plain CSS and lucide-react** follow the existing product constraints; no additional UI or state
@@ -43,9 +45,10 @@ package manifest, Supabase project, migrations, or schema to extend.
 |---|---|
 | TypeScript, React 19, Vite, React Router, Supabase JS, lucide-react | Constitution-required application stack and authentication/data access. |
 | Vitest | Fast unit and component-level tests for validation and deterministic matching rules. |
-| Testing Library and user-event | Exercise rendered controls and realistic keyboard/form interactions without browser-level test overhead. |
+| `@types/react`, `@types/react-dom` | Provide JSX and React DOM types required for strict TypeScript checks; no runtime code is added. |
+| ESLint and typescript-eslint | Enforce the planned lint gate with TypeScript-aware rules and a flat ESLint config. |
 | Playwright | One cross-role browser workflow is justified for sign-up, request submission, assignment, status updates, and route behavior. |
-| k6 | Measures the required 500-business/5,000-user/50,000-request workload at 20 concurrent users against the 500 ms p95 target. |
+| k6 | Measures the exact SC-007 staging workload with 20 concurrent virtual users and asserts p95 and error-rate thresholds. |
 | Supabase CLI | Local Supabase lifecycle, versioned migrations, database reset, and pgTAP execution. |
 
 Use current compatible versions when implementation begins; the repository has no package manifest
@@ -55,14 +58,15 @@ or lockfile from which to pin versions today.
 
 **Language/Version**: TypeScript; React 19, per constitution.
 
-**Primary Dependencies**: Vite, React Router, Supabase JS, lucide-react, Vitest, Testing Library,
-Playwright, and Supabase CLI; reasons are listed above.
+**Primary Dependencies**: Vite, React Router, Supabase JS, lucide-react, Vitest, Playwright, k6,
+and Supabase CLI; reasons are listed above.
 
 **Storage**: Supabase Auth and PostgreSQL. Prefer the specific Canada Central region
 (`ca-central-1`) for hosted data.
 
-**Testing**: Vitest and Testing Library for unit/component behavior; pgTAP through `supabase test
-db` for every exposed table's grants and RLS; Playwright for one browser-level role workflow.
+**Testing**: Vitest for unit and pure validation behavior; pgTAP through `supabase test db` for
+every exposed table's grants and RLS; Playwright for browser-level role workflows; k6 for the
+SC-007 staging workload. The initial smoke test uses server rendering and needs no DOM simulator.
 
 **Target Platform**: Responsive desktop and mobile web browsers.
 
@@ -70,10 +74,10 @@ db` for every exposed table's grants and RLS; Playwright for one browser-level r
 service; no separate custom API service is currently justified.
 
 **Performance Goals**: Seed exactly 500 businesses, 5,000 users, and 50,000 service requests in the
-target environment. With 20 concurrent users, request-list and status-view data requests must
-complete in under 500 ms at the 95th percentile. No capacity claim beyond this measured workload is
-implied. Use indexed, paginated request lists and record the target environment and measurement
-results.
+staging Supabase project in a Canadian region on the same plan tier planned for production. Run
+exactly 500 businesses, 5,000 users, and 50,000 requests with 20 concurrent k6 virtual users for
+15 minutes against request-list and status views. Require p95 below 500 ms and error rate below 1%.
+A local run is a smoke check only, not evidence for SC-007. Record the staging target and results.
 
 **Constraints**: No payments, customer reviews/ratings, real third-party verification, AI, or
 multiple Customer users per business. Skill-based, rating-based, and AI-assisted matching are out
@@ -82,17 +86,24 @@ and development-only. RLS and least grants precede feature queries. No role or b
 changes from browser-controlled fields. Secrets remain outside the repository and client bundle,
 except the Supabase anon key.
 
-**Scale/Scope**: One million registered accounts total, not one million concurrent users; Canadian
-small businesses with 5 to 100 staff; one Customer per business; Customer, Technician, and
-Administrator roles; a short fixed-price service catalog; one request workflow.
+**Scale/Scope**: The only capacity profile claimed is SC-007: 500 businesses, 5,000 users, 50,000
+requests, 20 concurrent users, and the specified p95/error thresholds. Capacity beyond that profile
+is not claimed and must be reassessed before growth. The product serves Canadian small businesses
+with 5 to 100 staff, one Customer per business, and Customer, Technician, and Administrator roles.
 
 ## Decisions Confirmed (2026-10-20)
 
-- **Assignment**: The system assigns a new request to an eligible Technician with the fewest open
-  requests. Ties use stable Technician ID. An Administrator may override only with a required
-  non-empty reason; the override records actor, previous and new assignee, reason, and time. This is
-  a limited correction path, not routine matching. Skill-based, rating-based, and AI-assisted
-  matching are out of scope for this slice.
+- **Assignment**: The system assigns each new request to the eligible Technician with the fewest
+  open requests; ties use stable Technician ID. The append-only assignment audit stores `rule v1`,
+  the open-request counts of all eligible candidates, the selected candidate, and the timestamp.
+  Administrators may view requests, decisions, and audit records but cannot assign or reassign.
+  Skill-based, rating-based, and AI-assisted matching are out of scope for this slice.
+- **No eligible Technician**: The request enters `Awaiting assignment`. A change in eligibility
+  automatically retries the rule. A read-only Administrator alert appears after a configurable
+  threshold, defaulting to 15 minutes.
+- **Atomic assignment**: Candidate selection, count evaluation, assignment row, request status, and
+  audit record commit in one database transaction. Candidate rows are locked during selection; use
+  a pattern such as `FOR UPDATE SKIP LOCKED` so concurrent submissions cannot use stale counts.
 - **Urgency**: The only values are `Low`, `Normal`, and `Urgent`. Urgency is displayed and used for
   sorting only; it creates no timer, deadline, or service-level agreement.
 - **Preferred time**: Optional and not a booking. Store it as a timestamp with the business's
@@ -100,8 +111,26 @@ Administrator roles; a short fixed-price service catalog; one request workflow.
 - **Administrator bootstrap**: In local/development, the guarded seed script provisions the first
   synthetic Administrator and synthetic eligible Technicians. In production, the owner performs a
   documented one-time manual bootstrap. Administrator self-signup is forbidden.
-- **Seed safety**: Local/test seed execution must identify the target environment and refuse a
-  production target before inserting any synthetic identities or eligibility.
+- **Seed safety**: The local seed script provisions one Administrator, two Standard and two
+  Experienced synthetic Technicians, is idempotent, and runs only when the database host is
+  `localhost` or `127.0.0.1` AND `ALLOW_DEV_SEED=true`. If either check fails or the environment is
+  unknown, it exits non-zero before changing data. It is excluded from production builds and
+  deployment.
+- **Local role catalog**: The initial local `roles.role_name` values are exactly `Customer`,
+  `Technician`, and `Administrator`; deployment must confirm the hosted role values match before
+  migration push.
+- **Development catalog prices**: New Employee Setup is $90 CAD, Account and Password Recovery is
+  $45 CAD, and Network Check is $95 CAD before tax. These are development display prices; no
+  payment is collected, and prices must be reconfirmed before launch.
+- **Technician tiers and service eligibility**: Store tier (`Standard` or `Experienced`) on the
+  Technician profile. Seed two of each, all with development-only verified status. Network Check
+  is read-only (observe Wi-Fi, speed, and signal; deliver a report; make no configuration changes)
+  and accepts both tiers. Account and Password Recovery and New Employee Setup are Experienced-only.
+  Any future network/firewall configuration service must be a separate Experienced-only offering.
+- **Tier governance**: Technician tier and development-only verification are set only by the
+  guarded local seed. Technicians cannot read/write their own values; Administrators have no feature
+  to change them; RLS enforces this. Promotion by completed jobs or customer ratings is out of
+  scope and requires a future spec. Development-only verification is not real screening.
 
 ## Constitution Check
 
@@ -114,10 +143,9 @@ Administrator roles; a short fixed-price service catalog; one request workflow.
 - **Trust and privacy**: PASS WITH TEST-ONLY BOUNDARY. No real client data or raw credentials are
   allowed. Canadian region is preferred. Synthetic developer verification is not a real screening
   result and cannot authorize real work.
-- **Software-run operations**: PASS AFTER SPEC REVISION. Plain assigns work automatically; an
-  Administrator may override an assignment only with a reason and an audit record. Default matching
-  remains software-controlled by the fewest-open-requests rule; override is a limited correction
-  path, not routine matching, and is justified to correct operational assignment errors.
+- **Software-run operations**: PASS. Plain performs assignment end to end using the fewest-open-
+  requests rule, stable Technician ID tie-break, and atomic database transaction. Administrators
+  have read-only assignment/audit views and cannot assign or reassign.
 - **Roles and authorization**: PASS. Role names remain exactly `Customer`, `Technician`, and
   `Administrator`, matching `roles.role_name`. Every exposed table has RLS and least grants before
   the feature uses it. Browser route guards are navigation only.
@@ -128,12 +156,10 @@ Administrator roles; a short fixed-price service catalog; one request workflow.
   insurance requirements are not implemented; all environments in this feature use synthetic
   data, and real-client onboarding remains disabled.
 
-### Post-Design Gate (2026-10-17)
+### Post-Design Gate (2026-10-21)
 
-- **PASS WITH DOCUMENTED EXCEPTION**: Plain automatically assigns by fewest open requests. An
-  Administrator may override only with a reason and audit record; this is a limited correction path,
-  not the routine matching process. The plan documents the administrative exception as required by
-  the minimal-administration principle.
+- **PASS**: Plain automatically assigns by fewest open requests with a stable-ID tie-break and an
+  atomic, row-locked transaction. The Administrator has no assign/reassign capability.
 - **PASS**: Role names, one-Customer-per-business scope, trusted role assignment, and RLS-before-use
   are consistent with the constitution. The role table itself must be confirmed before migration
   because this checkout contains no database schema.
@@ -150,28 +176,21 @@ Administrator roles; a short fixed-price service catalog; one request workflow.
 
 ### Resolve Before Implementation
 
-- **Catalog pricing**: What fixed CAD prices should Account and Password Recovery and Network Check
-  use? Do not publish these services until the owner approves each price.
-- **Service eligibility**: Approve the trusted eligibility criteria for each service and ensure
-  only the local/development seed script can set synthetic eligibility. New Technicians may be
-  seeded only for low-risk work. The browser cannot set eligibility.
-- **No eligible match**: Specify when a `Submitted` request is retried after it has no eligible
-  Technician (for example, when a Technician becomes eligible or at a scheduled retry) and what
-  operational notice is shown. The Administrator cannot force an assignment.
-- **Existing role schema**: There is no schema in this checkout. Before migration work, confirm
-  the existing `roles.role_name` values and exact constraints; preserve them without a duplicate
-  role catalog.
-- **Matching override operations**: Define the allowed override reason length and safe audit
-  metadata before implementation. Every override must record actor, previous and new assignee,
-  reason, and timestamp.
+- **Eligibility-change event**: Implementation must ensure the trusted event that changes
+  Technician eligibility invokes the automatic assignment retry in the same transaction or a
+  durable follow-up, without giving Administrators an assignment write path.
+- **Hosted role compatibility**: This checkout has no database schema. Before deployment, verify
+  the hosted `roles.role_name` values match the three canonical roles; do not create a duplicate
+  catalog or push incompatible migrations.
 
 ### Resolve Before Production or Real-Client Data
 
 - **Scale and availability**: SC-007 measures exactly 500 businesses, 5,000 users, and 50,000
-  service requests with 20 concurrent users and a request-list/status-view p95 below 500 ms. Record
-  the target environment and measured results. This workload is not a guarantee for one million
-  accounts or other concurrency levels; production uptime, backup, restore, and incident-response
-  targets remain separate release decisions.
+  service requests on the staging Supabase project in a Canadian region on the production-planned
+  plan tier, with 20 concurrent virtual users for 15 minutes. Request-list/status p95 must be below
+  500 ms and errors below 1%. Capacity beyond this profile is not claimed and must be reassessed
+  before growth; production uptime, backup, restore, and incident-response targets remain separate
+  release decisions.
 - **Privacy and legal review**: Have qualified counsel/privacy owners confirm PIPEDA, applicable
   provincial requirements (including PHIPA where relevant), and the professional confidentiality
   duties of clinics, law firms, and tax preparers. Confirm data retention, incident response,
