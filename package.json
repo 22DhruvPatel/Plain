@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "seed:dev": "node scripts/seed-dev.mjs",
+    "test:seed": "vitest run tests/seed/seed-dev.test.mjs"
   },
   "repository": {
     "type": "git",
