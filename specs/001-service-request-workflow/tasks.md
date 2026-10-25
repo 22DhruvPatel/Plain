@@ -79,28 +79,28 @@ request with no payment, and confirm the Customer sees only that business's requ
 
 ### Tests for User Story 1
 
-- [ ] T022 [P] [US1] [Customer] Add pgTAP tests for atomic Customer/business signup, ownership derived from the authenticated user, and rejection of browser-supplied roles in `supabase/tests/customer_signup.test.sql`.
-- [ ] T023 [P] [US1] [Customer] Add pgTAP tests for request submission validation, fixed service ownership, `Submitted` initial state, and zero payment fields in `supabase/tests/create_request.test.sql`.
-- [ ] T024 [P] [US1] [Customer] Add signup form tests for required business fields, keyboard labels, validation messages, and safe errors in `tests/components/SignUpPage.test.tsx`.
-- [ ] T025 [P] [US1] [Customer] Add catalog and request-form tests for CAD prices, missing fields, urgency, optional preferred time, credential warning, absence of payment collection, and Network Check read-only/no-credentials behavior in `tests/components/CustomerServiceRequest.test.tsx`.
+- [X] T022 [P] [US1] [Customer] Add pgTAP tests for atomic Customer/business signup, ownership derived from the authenticated user, and rejection of browser-supplied roles in `supabase/tests/customer_signup.test.sql`.
+- [X] T023 [P] [US1] [Customer] Add pgTAP tests for request submission validation, fixed service ownership, `Submitted` initial state, and zero payment fields in `supabase/tests/create_request.test.sql`.
+- [X] T024 [P] [US1] [Customer] Add signup form tests for required business fields, keyboard labels, validation messages, and safe errors in `tests/components/SignUpPage.test.tsx`.
+- [X] T025 [P] [US1] [Customer] Add catalog and request-form tests for CAD prices, missing fields, urgency, optional preferred time, credential warning, absence of payment collection, and Network Check read-only/no-credentials behavior in `tests/components/CustomerServiceRequest.test.tsx`.
 
 ### Implementation for User Story 1
 
-- [ ] T026 [US1] [Customer] Add an atomic signup database operation that creates one business and its Customer profile from `auth.uid()` in `supabase/migrations/20261018000600_customer_signup.sql`.
-- [ ] T027 [US1] [Customer] Add the Supabase Auth signup helper and profile-loading flow in `src/lib/auth/signUpCustomer.ts` and `src/context/AuthContext.tsx`.
-- [ ] T028 [US1] [Customer] Implement the Customer signup screen and navigation in `src/pages/auth/SignUpPage.tsx` and `src/pages/auth/AuthRoutes.tsx`.
-- [ ] T029 [US1] [Customer] Add an authenticated, read-only fixed-price catalog query in `src/lib/service-catalog/listServiceOfferings.ts`.
-- [ ] T030 [US1] [Customer] Implement the catalog screen with fixed CAD display and no Technician matching internals in `src/pages/customer/ServicesPage.tsx`.
-- [ ] T031 [US1] [Customer] Add the validated request-creation database operation, deriving Customer and business from the protected profile, in `supabase/migrations/20261018000700_create_service_request.sql`.
-- [ ] T032 [US1] [Customer] Implement the labeled request form, urgency, optional preferred time/timezone, sensitive-data warning, and no-payment confirmation in `src/components/forms/ServiceRequestForm.tsx` and `src/lib/service-requests/createRequest.ts`.
-- [ ] T033 [US1] [Customer] Implement paginated business-owned request list and detail/status-history views in `src/pages/customer/RequestsPage.tsx` and `src/pages/customer/RequestDetailsPage.tsx`.
-- [ ] T034 [US1] [Customer] Add role-route navigation guards for Customer screens without treating them as authorization controls in `src/components/routing/RoleRoute.tsx` and `src/App.tsx`.
-- [ ] T035 [US1] [Customer] Add the signup-to-request browser test using a synthetic account and assert the request is visible only to its business in `tests/e2e/customer-request.spec.ts`.
+- [X] T026 [US1] [Customer] Add an atomic signup database operation that creates one business and its Customer profile from `auth.uid()` in `supabase/migrations/20261018000600_customer_signup.sql`.
+- [X] T027 [US1] [Customer] Add the Supabase Auth signup helper and profile-loading flow in `src/lib/auth/signUpCustomer.ts` and `src/context/AuthContext.tsx`.
+- [X] T028 [US1] [Customer] Implement the Customer signup screen and navigation in `src/pages/auth/SignUpPage.tsx` and `src/pages/auth/AuthRoutes.tsx`.
+- [X] T029 [US1] [Customer] Add an authenticated, read-only fixed-price catalog query in `src/lib/service-catalog/listServiceOfferings.ts`.
+- [X] T030 [US1] [Customer] Implement the catalog screen with fixed CAD display and no Technician matching internals in `src/pages/customer/ServicesPage.tsx`.
+- [X] T031 [US1] [Customer] Add the validated request-creation database operation, deriving Customer and business from the protected profile, in `supabase/migrations/20261018000700_create_service_request.sql`.
+- [X] T032 [US1] [Customer] Implement the labeled request form, urgency, optional preferred time/timezone, sensitive-data warning, and no-payment confirmation in `src/components/forms/ServiceRequestForm.tsx` and `src/lib/service-requests/createRequest.ts`.
+- [X] T033 [US1] [Customer] Implement paginated business-owned request list and detail/status-history views in `src/pages/customer/RequestsPage.tsx` and `src/pages/customer/RequestDetailsPage.tsx`.
+- [X] T034 [US1] [Customer] Add role-route navigation guards for Customer screens without treating them as authorization controls in `src/components/routing/RoleRoute.tsx` and `src/App.tsx`.
+- [X] T035 [US1] [Customer] Add the signup-to-request browser test using a synthetic account and assert the request is visible only to its business in `tests/e2e/customer-request.spec.ts`.
 
-**Checkpoint**: Run `npm run test:unit`, `npx supabase test db`, and
-`npx playwright test tests/e2e/customer-request.spec.ts`; then run `npm run dev` and submit a
-synthetic Customer request in the browser. The request must appear with `Submitted` and no payment
-step.
+**Checkpoint**: Verified 2026-10-25. `npm run test:unit` passes all 13 tests; `npx supabase test
+db` passes all 11 suites and 133 assertions; `npm run test:e2e` passes the synthetic signup-to-request
+workflow and verifies a second business sees an empty request list. The browser shows `Submitted`,
+the preferred-time disclaimer, and no payment step.
 
 ---
 

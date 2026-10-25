@@ -20,6 +20,7 @@ grant select (
   need_summary,
   urgency,
   preferred_time_at,
+  preferred_time_at,
   status,
   created_at,
   updated_at

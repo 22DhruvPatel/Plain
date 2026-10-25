@@ -6,6 +6,7 @@ export default defineConfig({
     include: [
       "tests/unit/**/*.test.ts",
       "tests/unit/**/*.test.tsx",
+      "tests/components/**/*.test.tsx",
       "tests/seed/**/*.test.mjs",
     ],
     restoreMocks: true,

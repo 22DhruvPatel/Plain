@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test:unit": "vitest run",
+    "test:e2e": "playwright test",
     "seed:dev": "node scripts/seed-dev.mjs",
     "test:seed": "vitest run tests/seed/seed-dev.test.mjs"
   },
@@ -33,9 +34,13 @@
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.13.0",
+    "jsdom": "^30.1.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.0",
     "vite": "^8.3.5",
