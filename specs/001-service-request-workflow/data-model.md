@@ -17,8 +17,9 @@ before any migration SQL. No SQL policy definitions are included in this design 
 - Role, business association, Technician eligibility, assignment, request status, and audit fields
   cannot be directly changed through the browser. Narrow database operations check the caller and
   perform these changes atomically.
-- Administrator access is role-checked and logged. The Administrator can review all operational
-  requests but cannot manually select or override a match in this feature.
+- Administrator access is role-checked and logged. Administrators can read all requests,
+  assignment decisions, alerts, and audit records through audited, read-only operations. They cannot
+  assign or reassign Technicians.
 - No policy or function exposes raw screening reports, credentials, card information, or unnecessary
   client-sensitive text. All test records are synthetic.
 
@@ -28,12 +29,12 @@ before any migration SQL. No SQL policy definitions are included in this design 
 |---|---|---|---|---|
 | `roles` | Any authenticated user may read the canonical role names. Signed-out users cannot read them. | No application role may insert. | No application role may update. | No application role may delete. Role definitions are managed only through versioned migrations. |
 | `businesses` | A Customer may read only the business linked to their own protected profile. A Technician may read only the minimum business record needed for a request assigned to them. An Administrator may read business records needed to review all requests. | No direct client insert. Customer signup uses a trusted operation that creates the business and its Customer profile together, using `auth.uid()` rather than a caller-supplied owner or role. | No direct client update in this slice. | No application role may delete. |
-| `user_profiles` | A Customer or Technician may read their own profile. An Administrator may read the minimum profiles needed for request operations and development-only Technician setup. Other users' profiles are not visible to Customers or Technicians. | No direct client insert. Signup and development-only Technician provisioning use separate trusted operations. | A user may update only explicitly granted non-security display fields on their own profile. No user, including an Administrator, may directly change `role_name`, `business_id`, experience tier, development verification, or account identity. | No application role may delete. |
-| `service_catalog` | Any authenticated role may read active service offerings and their fixed CAD price and risk tier. | No application role may insert; offerings are added through a versioned migration. | No application role may update or change prices; catalog changes use a versioned migration. | No application role may delete. |
-| `service_requests` | A Customer may read requests for their own business. A Technician may read only requests whose current assignment is to that Technician. An Administrator may review all requests through a role-checked, audited read operation. Other rows are invisible even when requested by ID. | No direct table insert. A trusted create-request operation derives the Customer and business from the authenticated profile, validates an active service, creates the `Submitted` request and history, and invokes matching. | No direct client update. A Technician may request only the next permitted status transition through a trusted operation that verifies current assignment. Customers cannot change ownership, status, or assignment. Administrators cannot alter requests or override matches. | No application role may delete. |
-| `request_assignments` | A Technician may read only their own assignment records. An Administrator may inspect assignments through an audited operation. Customers do not receive Technician identity from this table in this slice. | Only the matching operation may create an assignment after checking risk eligibility and development-only eligibility. | No application role may update assignment history. | No application role may delete assignment history. |
+| `user_profiles` | A Customer or Technician may read their own permitted profile columns. A Technician cannot select their own `technician_tier` or `dev_verified` columns. An Administrator may read the minimum profiles needed for the read-only queue. Other users' profiles are not visible to Customers or Technicians. | No direct client insert. Signup and the guarded local seed use separate trusted operations. | A user may update only explicitly granted non-security display fields on their own profile. No user, including an Administrator, may change `role_name`, `business_id`, `technician_tier`, `dev_verified`, or account identity. | No application role may delete. |
+| `service_catalog` | Any authenticated role may read active service offerings and their fixed CAD price and customer-facing description. Internal eligibility tier is not exposed to Customers. | No application role may insert; offerings are added through a versioned migration. | No application role may update or change prices or eligibility tiers; catalog changes use a versioned migration. | No application role may delete. |
+| `service_requests` | A Customer may read requests for their own business. A Technician may read only requests whose current assignment is to that Technician. An Administrator may review all requests through a role-checked, audited read operation. Other rows are invisible even when requested by ID. | No direct table insert. A trusted create-request operation derives the Customer and business from the authenticated profile, validates an active service, creates the `Submitted` request and history, and invokes assignment. | No direct client update. A Technician may request only the next permitted status transition through a trusted operation that verifies current assignment. Customers cannot change ownership, status, or assignment. Administrators cannot change assignment or request status. | No application role may delete. |
+| `request_assignments` | A Technician may read only their own assignment records. An Administrator may inspect assignment decisions through an audited, read-only operation. Customers do not receive Technician identity from this table in this slice. | Only the system matching operation may append an assignment after checking trusted eligibility. | No application role may update assignment history. | No application role may delete assignment history. |
 | `request_status_history` | A Customer may read history for requests in their own business. A Technician may read history only for requests currently assigned to them. An Administrator may inspect history through an audited operation. | Only the trusted request/status operations may append history. | No application role may update history. | No application role may delete history. |
-| `admin_audit_events` | Only an Administrator may read the audit trail. | Only trusted operations may append events, including privileged Administrator reads and development-only Technician provisioning. | No application role may update events. | No application role may delete events. |
+| `admin_audit_events` | Only an Administrator may read the audit trail through an audited, read-only path. | Only trusted operations may append events, including privileged Administrator reads and local seed activity. | No application role may update events. | No application role may delete events. |
 
 `service_requests` and `request_status_history` policies must avoid accidentally granting access
 through a join or view. Do not create views over protected tables unless the view is explicitly
@@ -70,15 +71,15 @@ plans rather than disabling RLS.
 |---|---|---|
 | **Role** / `roles` | Canonical `role_name` | Exactly the three constitution role names. Read-only to application users; do not create duplicate role vocabularies. |
 | **Business** / `businesses` | ID, name, business type, created time | One Customer profile owns one business. Business types are limited to the target small-office categories; no sensitive client records are stored here. |
-| **User profile** / `user_profiles` | Auth user ID, `role_name`, optional `business_id`, display fields, experience tier, development-only eligibility flag, created time | Role references `roles.role_name`. Customer must have one unique business; Technician and Administrator have none. Email and credentials remain in Auth, not copied to public profile fields. |
-| **Service offering** / `service_catalog` | ID, name, short description, fixed price in CAD cents, required risk tier, active flag | Customer requests reference one active service. New Employee Setup is `$9,000` cents. Exact prices for Account and Password Recovery and Network Check must be set before publication. |
-| **Service request** / `service_requests` | ID, business ID, Customer ID, service ID, need summary, urgency, optional preferred local time and timezone, status, matching result, current Technician ID, created/updated times | Belongs to one business and Customer; references one service. Summary is short and warns against credentials or sensitive client data. Current assignee is empty until an eligible match is made. |
-| **Assignment** / `request_assignments` | ID, request ID, Technician ID, assigned time, matching reason/tier snapshot, active/end state | Append-only matching history. At most one current assignment per request. Records the system as assigning actor; no Administrator selection. |
+| **User profile** / `user_profiles` | Auth user ID, `role_name`, optional `business_id`, display fields, `technician_tier` (`Standard` or `Experienced`), `dev_verified`, created time | Role references `roles.role_name`. Customer must have one unique business; Technician and Administrator have none. Email and credentials remain in Auth. Tier and dev verification are seed-controlled local/test fields; Technicians cannot select or update them, Administrators cannot change them. |
+| **Service offering** / `service_catalog` | ID, name, short description, fixed price in CAD cents, minimum Technician tier | Customer requests reference one active service. New Employee Setup is `$9,000` cents, Account and Password Recovery `$4,500`, and Network Check `$9,500` before tax. Network Check permits both tiers; the other two require `Experienced`. Prices must be reconfirmed before launch. |
+| **Service request** / `service_requests` | ID, business ID, Customer ID, service ID, need summary, urgency (`Low`, `Normal`, `Urgent`), optional preferred-time timestamp and business timezone, status, matching result, current Technician ID, awaiting-since time, created/updated times | Belongs to one business and Customer; references one service. Network Check is read-only observation/report only. Optional preferred time uses the business time zone. Status may be `Submitted`, `Awaiting assignment`, `Assigned`, `In progress`, or `Completed`. |
+| **Assignment** / `request_assignments` | ID, request ID, Technician ID, assigned time, `rule_version`, eligible-candidate open-request counts, selected candidate open-request count | Append-only system assignment history. At most one current assignment per request. Rule version is `rule v1`; the audit stores counts for all eligible candidates and the selected candidate. |
 | **Request status history** / `request_status_history` | ID, request ID, previous status, new status, actor type, optional actor user ID, timestamp | Append-only audit trail. The actor is a user for Technician transitions and `system` for automatic submission/assignment transitions. No request body or sensitive information is copied into the history. |
 | **Administrator audit event** / `admin_audit_events` | ID, Administrator ID, action, target type/ID, timestamp, safe metadata | Append-only record of privileged reads and operations. Metadata excludes request text, credentials, screening reports, and other sensitive client content. |
 
-Store monetary values as integer CAD cents and display them as CAD. Store a preferred local time with
-an explicit timezone so Canadian time zones are not silently conflated. Do not store payment data,
+Store monetary values as integer CAD cents and display them as CAD. Store optional preferred time as
+a timestamp interpreted using the business's configured time zone. Do not store payment data,
 verification reports, raw credentials, or real client data in this slice.
 
 ## Status Lifecycle and Trusted Operations
@@ -86,32 +87,45 @@ verification reports, raw credentials, or real client data in this slice.
 | Current state | Action | Actor | Result |
 |---|---|---|---|
 | New request | Create request | Customer via trusted create operation | Insert as `Submitted`; append initial history; attempt matching. |
-| `Submitted` | Eligible Technician found | Matching operation only | Record assignment, set current Technician, change to `Assigned`, append system history. |
-| `Submitted` | No eligible Technician | Matching operation only | Keep status `Submitted`, set matching result to no eligible Technician, and show that condition to the Administrator. |
+| `Submitted` | Eligible Technician found | Matching operation only | In one transaction, choose the eligible Technician with fewest open requests; break ties by stable ID; record `rule v1` and every eligible candidate's open-request count; set current Technician; change to `Assigned`; append history. |
+| `Submitted` | No eligible Technician | Matching operation only | Change to `Awaiting assignment`, store `awaiting_since`, and show in the read-only Administrator alert list after the configurable threshold (default 15 minutes). |
+| `Awaiting assignment` | A Technician becomes eligible | Matching operation only | Automatically retry assignment using the same atomic `rule v1`; on success change to `Assigned`, otherwise remain `Awaiting assignment`. |
 | `Assigned` | Start work | Currently assigned Technician only | Change to `In progress`; append history with authenticated actor and time. |
 | `In progress` | Complete work | Currently assigned Technician only | Change to `Completed`; append history with authenticated actor and time. |
 
 No other status transitions are allowed. Status, assignment, and history changes occur atomically.
-Retries are idempotent: they must not create duplicate active assignments or duplicate history
-transitions. Assignment and status history are append-only. A request with no eligible Technician
-stays `Submitted`; an Administrator can see that it is unmatched but cannot force an assignment.
+Matching selects and locks candidate rows in the same transaction as count evaluation and assignment
+creation (for example, `FOR UPDATE SKIP LOCKED`). This prevents concurrent requests from choosing
+based on stale open-request counts. Retries are idempotent: they must not create duplicate active
+assignments or duplicate history transitions. Assignment and status history are append-only. An
+Administrator has no assignment write path.
 
 Trusted database operations are narrow and role-checked. Any elevated function must pin its search
 path, qualify referenced objects, revoke execution from `PUBLIC` and `anon`, and validate
 `auth.uid()` and the relevant role/ownership/assignment itself. Keep service-role credentials out
 of the browser and avoid a broad service-role application API.
 
-## Matching Eligibility
+## Matching Eligibility and Audit
 
-- Each service has a minimum risk/experience tier; each Technician has an experience tier.
-- Only a development-eligible synthetic Technician may receive synthetic local/test requests in
-  this slice. This flag is not third-party verification and cannot authorize real-client work.
-- A Technician must meet the service's minimum tier. Among equally suitable candidates, prefer
-  fewer completed requests; then fewer non-completed requests; then the longest time since the last
-  assignment; use a stable ID as a final deterministic tie-break.
-- Customer reviews and ratings are not collected or used in this slice. A future specification may
-  add them among candidates with equivalent risk/experience fit.
-- No eligible match leaves the request `Submitted`; no human override is part of this feature.
+  slice only the guarded local seed may set `dev_verified` or `technician_tier`; the script cannot
+  run unless its database host is positively local and explicitly opted in.
+  diagnostic and permits both tiers. Account and Password Recovery and New Employee Setup require
+  `Experienced`; new Standard Technicians therefore receive only Network Check.
+- Seed exactly two `Standard` and two `Experienced` synthetic Technicians, all marked development-
+  verified. Both tiers may receive read-only Network Check; only `Experienced` may receive Account
+  and Password Recovery or New Employee Setup. Network/firewall configuration services are out of
+  scope and require a separate future specification.
+  breaks ties. Record open-request counts for every eligible candidate and the selected Technician.
+- Assignment selection and creation are atomic: lock candidate rows during count evaluation and
+  assignment, then commit the request status and audit record together. Use row locking such as
+  `FOR UPDATE SKIP LOCKED` so parallel submissions cannot double-assign or rely on stale counts.
+- No eligible Technician transitions the request to `Awaiting assignment`. An eligibility change
+  triggers an automatic retry. Administrators only see the aged unmatched alert list and cannot
+  assign or reassign.
+- The read-only alert age uses `AWAITING_ASSIGNMENT_ALERT_THRESHOLD_MINUTES`, default `15`; configure
+  it through trusted server configuration, not a browser-controlled value.
+- Skill-based, rating-based, and AI-assisted matching, Technician decline, availability, timeouts,
+  and reassignment are out of scope for this slice.
 
 ## Testable Security Invariants
 
@@ -119,9 +133,12 @@ of the browser and avoid a broad service-role application API.
   B. A denied update leaves Business B's row unchanged.
 - A Technician can read only currently assigned requests; changing request IDs, business IDs,
   role fields, or assignee fields in browser payloads grants no additional access.
+- A Technician cannot SELECT or UPDATE their own `technician_tier` or `dev_verified` fields. An
+  Administrator cannot change these fields either; direct data API attempts are denied.
 - A Customer cannot change `role_name`, `business_id`, request status, assignment, or history.
-- An Administrator can review all requests but cannot choose a Technician or directly edit protected
-  rows. Development-only Technician setup is denied outside local/test and creates audit events.
+- An Administrator can review all requests, assignment decisions, aged alerts, and audit events but
+  cannot write or change assignment rows. The database rejects direct Administrator assignment
+  writes as well as UI attempts. The guarded local seed is denied outside opted-in local/test.
 - No user can mutate or delete assignments, status history, or Administrator audit events.
 - The anonymous role has no access. Direct table/API access is tested independently of route guards.
 - Each table has a separate pgTAP suite for required allowed and denied operations. Test direct

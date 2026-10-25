@@ -1,0 +1,122 @@
+constitution prompt
+
+Create the project constitution for TechFlow, a SaaS marketplace that connects small Canadian businesses (clinics, law firms, tax clinics, and other small offices without in-house IT) with vetted IT technicians. Clients buy fixed-price IT services and a monthly plan. Technicians receive matched jobs and are paid automatically. The platform's software, not human staff, runs matching, payments, and records. The constitution must keep the product clear and understandable for a solo developer and for any future contributor.
+
+## Product principles
+1. Software is the product, the marketplace is distribution. Every feature must strengthen the client's ticket history and tooling or the technician's workflow, so both sides have a reason to stay on the platform.
+2. Minimal administration. Prefer rules and automation over human decisions: automated vetting (certifications, ratings, probation tier), rule-based disputes, fixed-scope and fixed-price services, self-serve onboarding and billing. A feature that adds recurring manual work for an admin needs written justification.
+3. Fixed-price, productized services first (for example "New Employee Setup, $90 CAD"). Custom quotes and negotiation are out of scope until explicitly specified.
+4. Trust is the core feature. Technicians touch client systems, so the platform must support scoped access, session logging, and an audit trail. Never design a flow that asks users to share raw credentials in free text.
+5. Start narrow: Canadian small businesses with 5 to 100 staff. Do not build for enterprise, other countries, or other industries until a spec says so.
+
+## Roles and access
+6. Three roles exist: Customer, Technician, Administrator. Role names match the existing `roles.role_name` values exactly.
+7. Authorization is enforced in the database with Supabase Row Level Security, never only in the UI. ProtectedRoute and RoleRoute are convenience for navigation, not security. Every table has RLS enabled, with policies written and tested before any feature uses the table.
+8. A Customer can see only their own organization's data. A Technician can see only jobs assigned to them. Administrator actions are limited and logged.
+
+## Privacy, security, and Canadian compliance
+9. Treat client data as confidential by default. Design to PIPEDA and applicable provincial law (for example PHIPA for Ontario health clinics), and to the confidentiality duties law firms and tax preparers owe their own clients. Collect the minimum data needed, and never put client-sensitive data in tickets, logs, or analytics beyond what the feature requires.
+10. Prefer Canadian data residency for the database and storage where the hosting provider allows it. Any decision to send client data to a third party (including AI providers) must be recorded in the spec.
+11. Secrets never enter the repository. Only the Supabase anon key may appear in client code. Service-role keys, payment secrets, and webhook secrets live only on the server. `.env` files stay gitignored and `.env.example` documents required variables with no values.
+12. Payments use Stripe Connect with escrow-style holds, in CAD, released on client approval or after a defined timeout. The platform never stores card data.
+13. AI features (triage, matching, self-help) assist and never silently decide. Every AI action is logged, explainable, and has a human-reviewable fallback.
+
+## Technical standards
+14. Stack: React 19 with Vite, React Router, Supabase (Auth, Postgres, RLS), lucide-react icons, plain CSS in `src/styles`. Adding a dependency requires a stated reason in the plan.
+15. Keep the structure `src/pages`, `src/components`, `src/context`, `src/lib`. Business logic lives in `src/lib` or server functions, not inside page components.
+16. Authentication supports email/password and Google OAuth through Supabase. Auth state flows through AuthContext only.
+17. Code must pass `npm run lint` and `npm run build` before merge. New behavior with security or money impact ships with automated tests.
+18. Database changes are versioned migrations. No manual changes in the Supabase dashboard without a matching migration file.
+19. Accessibility and responsiveness are required: semantic HTML, keyboard navigation, visible focus states, labeled form fields, usable on mobile.
+
+## Workflow and clarity
+20. Spec first. Every feature goes through specify, plan, tasks, then implement. A spec describes user value and acceptance criteria in plain language and names which role it serves, with no implementation details.
+21. Build in thin vertical slices that a user can complete end to end (for example: a Customer submits a service request, which a Technician can see). Do not build large unused scaffolding.
+22. Prefer clear and simple over clever. Use consistent naming, short functions, and comments that explain why. A new contributor should understand any file in a few minutes.
+23. Use small, focused commits with conventional prefixes (feat, fix, chore, docs).
+24. Anything unclear, security-related, or financial must be raised as an open question in the spec rather than assumed.
+
+## Governance
+Amendments to this constitution require a written reason and a version bump. When the constitution and a spec disagree, the constitution wins until it is amended.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Security and Risk Analysis
+
+Keep three things in mind with this approach:
+
+A clean check is not proof of trustworthiness. It shows convictions, not intent. Don’t treat it as sufficient on its own.
+Make the technician pay for the check, or fold it into their onboarding fee, so it doesn’t eat your margin.
+Design so you don’t need to fully trust anyone. Give technicians no standing credentials, use client-approved and time-limited sessions with logs, and start new technicians on low-risk jobs. This protects you even when a check misses something.
+
+Two further steps are worth putting in the spec: use Stripe Connect’s identity requirements for payouts, which give you a second identity check at no extra effort, and require liability insurance for technicians or for the platform. A Canadian lawyer should review the consent and record-handling rules before you launch
+
+
+
+
+TEST PLANS
+
+
+
+## Phase 1 — Database migrations
+
+- [ ] **T001** Add the business and membership migration using the entities and relationships in `data-model.md`. Commit separately.
+- [ ] **T002** Add the service-request migration, including its business ownership and workflow fields. Commit separately.
+- [ ] **T003** Add migration tests for required columns, relationships, and constraints. Commit separately.
+
+**Checkpoint:** Apply migrations to a clean database and run the migration tests.
+
+## Phase 2 — Row-level security
+
+- [ ] **T004** Enable row-level security on every business-owned table. Commit separately.
+- [ ] **T005** Add the business-membership policy and tests for its allowed and denied access. Commit separately.
+- [ ] **T006** Add the Customer service-request policy and tests for every permitted operation and denial. Commit separately. `[Customer]`
+- [ ] **T007** Add the Technician service-request policy and tests for every permitted operation and denial, following `contracts/role-workflows.md`. Commit separately. `[Technician]`
+- [ ] **T008** Add the Administrator service-request policy and tests for every permitted operation and denial, scoped to the Administrator’s business. Commit separately. `[Administrator]`
+- [ ] **T009** Add a policy-coverage test that confirms every RLS policy has corresponding allow and deny tests. Commit separately.
+
+**Checkpoint:** Run the database and policy test suites; verify every policy is covered.
+
+## Phase 3 — Cross-business isolation
+
+- [ ] **T010** Add fixtures for users and records belonging to two separate businesses. Commit separately.
+- [ ] **T011** Test that each policy denies access to records belonging to the other business, including reads and writes. Commit separately.
+- [ ] **T012** Test that each role can still perform its permitted operations within its own business. Commit separately.
+
+**Checkpoint:** Run the full database security suite and confirm cross-business access is denied before starting screens.
+
+## Phase 4 — First workflow screens
+
+- [ ] **T013** Add the Customer screen to submit a service request; test submission and validation. Commit separately. `[Customer]`
+- [ ] **T014** Add the Customer screen to view their own requests; test that other customers’ requests are not shown. Commit separately. `[Customer]`
+- [ ] **T015** Add the Technician screen for permitted service-request workflow actions; test allowed actions and policy-denied actions. Commit separately. `[Technician]`
+- [ ] **T016** Add the Administrator screen to view and manage service requests within their business; test business scoping. Commit separately. `[Administrator]`
+- [ ] **T017** Add an end-to-end test for the first service-request workflow across the available roles. Commit separately.
+
+**Checkpoint:** Run the application and the full test suite. Excludes payments, matching, AI, and verification.Use chat to tell me which framework you'd prefer.

@@ -3,4 +3,7 @@
 !.env.example
 node_modules/
 dist/
+build/
+coverage/
+*.log
 .claude/settings.local.json

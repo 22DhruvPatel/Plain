@@ -32,6 +32,41 @@ Edit `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from 
 and anon key shown by `supabase status -o env`. Do not copy `SERVICE_ROLE_KEY` or any secret key into
 the Vite environment. The `.env.example` contains variable names with empty values only.
 
+## Seed Local Development Accounts
+
+After the local database is running, obtain the local `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` from `npx supabase status -o env`; keep both values only in the local
+PowerShell session or ignored local environment file. Run the development seed explicitly:
+
+```powershell
+$env:SUPABASE_URL = "http://127.0.0.1:54321"
+$env:SUPABASE_SERVICE_ROLE_KEY = "<local-only value from supabase status>"
+$env:ALLOW_DEV_SEED = "true"
+npm run seed:dev
+```
+
+The script at `scripts/seed-dev.mjs` must parse the target URL and require its hostname to be exactly
+`localhost` or `127.0.0.1`, and require `ALLOW_DEV_SEED=true`, before making any changes. If either
+check fails or the target cannot be determined, it exits non-zero without writes. It creates one
+Administrator, two `Standard` and two `Experienced` synthetic Technicians, and marks these
+Technicians `dev_verified` for synthetic testing only. The script is idempotent and excluded from
+production builds and deployments. Never use a hosted URL or production service key with it.
+`supabase db reset` only seeds canonical roles and approved catalog data; it does not create
+application accounts.
+
+In the development catalog, New Employee Setup is $90 CAD, Account and Password Recovery is $45 CAD,
+and Network Check is $95 CAD, all before tax and display-only. Network Check only observes Wi-Fi,
+speed, and signal and produces a report; it performs no configuration changes and never requests
+credentials. Standard and Experienced Technicians may receive Network Check; only Experienced
+Technicians may receive Account and Password Recovery or New Employee Setup. These prices must be
+reconfirmed before launch, and no payment is collected in this slice.
+
+Administrator self-signup does not exist. For production, the owner runs a documented one-time
+server-side script or migration manually from the owner's machine, using a service key held only on
+that machine. The key must not be exposed through a public endpoint or stored in the repository.
+The seed script is not used for this operation. The owner verifies the first Administrator account
+and removes local copies of the service key after bootstrap. There is no Administrator self-signup.
+
 For local Google OAuth, configure the Google provider in the local Supabase Auth configuration and
 use its documented local callback URL (normally `http://localhost:54321/auth/v1/callback`). Put the
 OAuth secret only in ignored local environment/configuration consumed by the local Auth service;
@@ -44,9 +79,10 @@ Start the app:
 npm run dev
 ```
 
-Open the local URL printed by Vite. Use only synthetic accounts and businesses. The local seed or
-test setup provisions a synthetic Customer, an Administrator, and development-only eligible
-Technicians; it must not include a reusable production password.
+Open the local URL printed by Vite. Use only synthetic accounts and businesses. Run the guarded
+local seed script to provision the synthetic Administrator and eligible Technicians; create the
+synthetic Customer through the signup flow. The seed must not include a reusable production
+password.
 
 ## Validation Commands
 
@@ -56,6 +92,7 @@ Run the merge gates from the repository root:
 npm run lint
 npm run typecheck
 npm run test:unit
+npm run test:seed
 npx supabase test db
 npm run test:e2e
 npm run build
@@ -72,16 +109,35 @@ on the machine, install the pinned Playwright browser once with `npx playwright 
    update, or delete Business A's request. Confirm denied writes leave the original row unchanged.
 2. A Technician can read and progress only currently assigned requests. Guessed IDs, browser-edited
    roles, business IDs, assignee IDs, and status fields grant no extra access.
-3. An Administrator can review the full operational queue through the audited path but cannot
-   choose or override a Technician. Development Technician setup is rejected outside local/test.
+3. An Administrator can view all requests, assignment decisions, audit records, and aged unmatched
+   alerts through read-only audited paths. Direct database/API attempts to insert, update, or delete
+   assignment records as Administrator are denied. Development seed execution is rejected unless
+   both the positively local hostname and explicit opt-in are present.
 4. The Customer form rejects missing service, need, and urgency; allows no preferred time; shows a
-   fixed CAD price; warns against sensitive content; and never opens a payment step.
-5. Matching tests cover risk-tier rejection, suitable low-risk assignment to a less-experienced
-   eligible Technician, workload and recency tie-breaks, no-eligible behavior, and idempotent retry.
-6. Every status transition creates exactly one immutable history entry with the correct actor and
+   fixed CAD price; warns against sensitive content; and never opens a payment step. Network Check
+   remains read-only and never requests credentials or offers configuration changes.
+5. Assignment tests cover `dev_verified` plus service-tier eligibility, fewest-open-requests
+   selection, stable Technician ID tie-breaking,
+   `rule v1` and candidate-count audit contents, no eligible Technician, automatic retry when
+   eligibility changes, and concurrent requests without stale counts or duplicate assignments.
+6. A request with no eligible Technician enters `Awaiting assignment`; its read-only Administrator
+   alert appears after the configured threshold (default 15 minutes).
+7. Every status transition creates exactly one immutable history entry with the correct actor and
    timestamp; out-of-order transitions are rejected without changing the request.
-7. Attempt to set the role to `Administrator` from browser inputs or editable Auth metadata; the
+8. Attempt to set the role to `Administrator` from browser inputs or editable Auth metadata; the
    database profile and effective permissions remain unchanged.
+9. Attempt to read or write `technician_tier` and `dev_verified` as the Technician and to write them
+   as Administrator; database access is denied. Attempt to submit a Network Check configuration
+   change or credential field; the feature exposes neither operation.
+
+## SC-007 Staging Load Test
+
+Use a staging Supabase project in a Canadian region, on the same plan tier planned for production.
+Seed exactly 500 businesses, 5,000 users, and 50,000 service requests. Run k6 with 20 concurrent
+virtual users for 15 minutes against the request-list and status views. Pass only when p95 response
+time is under 500 ms and error rate is under 1%. Record environment, plan tier, seed totals, duration,
+p95, and error rate. A local run is only a smoke check and cannot satisfy SC-007. Keep the RLS
+filter query-plan and index checks as supporting diagnostics; they do not replace the load test.
 
 ## Environment Variable Names
 
