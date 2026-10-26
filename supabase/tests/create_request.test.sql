@@ -66,9 +66,9 @@ select lives_ok(
   'a valid request can be submitted with a preferred local time'
 );
 select is(
-  (select count(*)::integer from public.service_requests where business_id = '20000000-0000-0000-0000-000000000101' and status = 'Submitted'),
+  (select count(*)::integer from public.service_requests where business_id = '20000000-0000-0000-0000-000000000101' and status = 'Assigned'),
   1,
-  'request ownership and initial Submitted status come from the protected profile'
+  'request ownership comes from the protected profile and eligible requests are assigned'
 );
 select is(
   (select preferred_time_at from public.service_requests where business_id = '20000000-0000-0000-0000-000000000101'),

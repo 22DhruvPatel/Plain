@@ -75,7 +75,7 @@ describe("Customer service request", () => {
       urgency: "Normal",
       preferredLocalTime: null,
     }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/submitted/i);
+    expect(await screen.findByRole("status")).toHaveTextContent(/request received/i);
     expect(screen.getByRole("status")).toHaveTextContent(/preferred time is a request, not a confirmed appointment/i);
     expect(screen.queryByLabelText(/password|credential/i)).not.toBeInTheDocument();
   });

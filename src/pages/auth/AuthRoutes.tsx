@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.tsx";
 import SignUpPage from "./SignUpPage.tsx";
 
 function SignInPage() {
   const { user, profile, loading, signInWithPassword, signInWithGoogle } = useAuth();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +14,8 @@ function SignInPage() {
   if (loading) return <p role="status">Loading account...</p>;
   if (user && !profile) return <Navigate to="/sign-up" replace />;
   if (profile?.role_name === "Customer") return <Navigate to="/customer/services" replace />;
-  if (user && profile) return <p role="status">This account does not have Customer access.</p>;
+  if (profile?.role_name === "Administrator") return <Navigate to="/admin/requests" replace />;
+  if (user && profile) return <p role="status">This account does not have access to the Customer workspace.</p>;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,7 +23,6 @@ function SignInPage() {
     setSubmitting(true);
     try {
       await signInWithPassword(email.trim(), password);
-      navigate("/customer/services", { replace: true });
     } catch (cause) {
       console.error("Customer sign-in failed.", cause);
       setError("Unable to sign in with those details. Check your email and password.");
@@ -46,7 +45,7 @@ function SignInPage() {
 
   return (
     <main className="auth-page">
-      <p className="eyebrow">Plain · Customer account</p>
+      <p className="eyebrow">Plain account</p>
       <h1>Sign in</h1>
       <form aria-label="Sign in" noValidate onSubmit={handleSubmit}>
         {error && <p role="alert" className="form-error">{error}</p>}
@@ -69,7 +68,12 @@ function AuthCallback() {
   if (loading) return <p role="status">Completing sign in...</p>;
   if (!user) return <Navigate to="/sign-in" replace />;
   if (!profile) return <Navigate to="/sign-up" replace />;
-  return <Navigate to={profile.role_name === "Customer" ? "/customer/services" : "/sign-in"} replace />;
+  return (
+    <Navigate
+      to={profile.role_name === "Customer" ? "/customer/services" : profile.role_name === "Administrator" ? "/admin/requests" : "/sign-in"}
+      replace
+    />
+  );
 }
 
 export function AuthRoutes() {

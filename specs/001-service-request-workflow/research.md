@@ -6,28 +6,25 @@
 
 ## Decision: Use deterministic software assignment, not Administrator selection
 
-**Decision**: On request submission, match the request's service risk tier against each
-development-eligible Technician's experience tier. A candidate must meet the minimum experience
-required for that service. Among equally qualified candidates, prefer the Technician with fewer
-completed requests so qualified newer Technicians can gain experience. Break remaining ties by
-fewest non-completed requests, then least-recent assignment, then a stable ID for deterministic
-results. No eligible Technician means the request stays `Submitted`; there is no Administrator
-override. Customer reviews are not collected or used in this feature. A future specification may
-use reviews to rank candidates with equivalent risk and experience fit.
+**Decision**: On request submission, a development-verified Technician must meet the service's
+minimum experience tier. Among eligible Technicians, select the one with the fewest open requests
+(`Assigned` or `In progress`); break ties by stable Technician ID. Record `rule v1` and the open
+request count for every eligible candidate. If no Technician qualifies, transition the request to
+`Awaiting assignment` and retry automatically when eligibility changes. Administrators have no
+assignment override. Customer reviews and ratings are out of scope.
 
-**Rationale**: The constitution requires software-run matching and minimal recurring manual
-administration. Risk eligibility protects clients, while completed-work count gives newer eligible
-Technicians access to suitable low-risk jobs. Deterministic tie-breaking makes the result auditable
-and testable.
+**Rationale**: The confirmed Phase 4 requirement uses a simple, auditable load-balancing rule while
+respecting the service's minimum experience tier. Stable-ID tie-breaking makes decisions
+deterministic, and the candidate-count audit supports later review without enabling manual
+assignment.
 
 **Alternatives considered**: Administrator chooses an assignee (rejected: conflicts with the
 constitution); round-robin regardless of risk (rejected: could assign work outside experience);
 highest review score (rejected: reviews/ratings are out of scope and new Technicians have no review
 history).
 
-**Assumption to verify during implementation**: The first catalog and synthetic Technicians use
-simple ordered risk/experience tiers. The product owner must approve the tier labels and each
-service's minimum tier before requests can be assigned.
+The service eligibility matrix is confirmed in [plan.md](plan.md): Standard and Experienced
+Technicians may receive Network Check; the other initial services require Experienced.
 
 ## Decision: Read authorization roles from a protected database profile
 

@@ -27,14 +27,14 @@ test("Customer submits a request and another business cannot see it", async ({ p
   await page.getByLabel("Describe what you need").fill("Please check the synthetic office Wi-Fi coverage.");
   await page.getByLabel("Urgency").selectOption("Normal");
   await page.getByRole("button", { name: "Submit request" }).click();
-  await expect(page.getByRole("heading", { name: "Submitted" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Request received" })).toBeVisible();
   await expect(page.getByText(/preferred time is a request, not a confirmed appointment/i)).toBeVisible();
   await expect(page.getByText(/no payment is collected/i)).toBeVisible();
 
   await page.getByRole("link", { name: "View your requests" }).click();
   await expect(page.getByRole("heading", { name: "My requests" })).toBeVisible();
   await expect(page.getByText("Network Check")).toBeVisible();
-  await expect(page.getByText(/Submitted/)).toBeVisible();
+  await expect(page.locator(".request-list")).toContainText(/Assigned|Awaiting assignment/);
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await createCustomer(page, `${suffix}-other`);

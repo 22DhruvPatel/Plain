@@ -28,8 +28,9 @@ state; it must not grant access based on URL, client storage, or editable Auth m
 | `/customer/requests` | List only the Customer's business requests with status and created time. Paginate results. |
 | `/customer/requests/:requestId` | Show one owned request's non-sensitive details and status history. A request outside the Customer's business is indistinguishable from an unavailable request. |
 
-Successful submission displays `Submitted` and explains that the preferred time is a request, not a
-confirmed appointment. If a Technician is matched, display the updated `Assigned` status. This
+Successful submission confirms that the request was received and explains that the preferred time
+is a request, not a confirmed appointment. Automatic matching then sets the current status to
+`Assigned` or `Awaiting assignment`; the Customer can track that status from the request list. This
 feature does not promise a particular Technician to the Customer.
 
 ## Technician Routes
@@ -48,7 +49,7 @@ access are created by this feature.
 
 | Route | Screen contract |
 |---|---|
-| `/admin/requests` | Paginated, audited operational view of all requests, status, service, business summary, matching result, and current assignment. Show `Submitted` requests with no eligible Technician distinctly. Do not provide an assign or override control. |
+| `/admin/requests` | Paginated, audited operational view of all requests, status, service, business summary, matching result, and current assignment. Show `Awaiting assignment` requests and aged alerts distinctly. Do not provide an assign or override control. |
 | `/admin/requests/:requestId` | Show the operational request and its status/assignment history through the audited read path. Sensitive details are minimized. |
 | `/admin/technicians` | Local/test-only setup for synthetic Technician accounts and development eligibility. The route is unavailable in other environments, cannot perform background checks, and cannot create a real-work verification result. |
 
@@ -62,7 +63,7 @@ operations. There is no manual assignment control in this feature.
 |---|---|---|---|
 | Not yet created | Submit a valid request | Customer | `Submitted` |
 | `Submitted` | System finds an eligible Technician | Matching operation | `Assigned` |
-| `Submitted` | No eligible Technician | Matching operation | Remains `Submitted`; matching result says no eligible Technician |
+| `Submitted` | No eligible Technician | Matching operation | `Awaiting assignment` |
 | `Assigned` | Start work | Currently assigned Technician | `In progress` |
 | `In progress` | Complete work | Currently assigned Technician | `Completed` |
 

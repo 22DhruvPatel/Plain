@@ -39,7 +39,7 @@ record needed by the Administrator and Technician journeys.
 
 **Independent Test**: Using a new test Customer and synthetic business data, complete account
 creation, choose a catalog service, submit the request without payment, and confirm it appears with
-the `Submitted` status.
+its current automatic-matching status.
 
 **Acceptance Scenarios**:
 
@@ -48,8 +48,8 @@ the `Submitted` status.
 2. **Given** the service catalog, **When** the Customer reviews it, **Then** each available service
    shows a fixed price in CAD before selection.
 3. **Given** a selected service and the request form, **When** the Customer submits the need,
-   urgency, and preferred time (or indicates no time preference), **Then** a request is created with
-   status `Submitted` and no payment is collected.
+   urgency, and preferred time (or indicates no time preference), **Then** a request is created,
+   automatically matched, and no payment is collected.
 4. **Given** the Customer has submitted a request, **When** they open their requests, **Then** they
    can see that request and its current status.
 
@@ -118,8 +118,8 @@ see its updated status.
 
 ### Edge Cases
 
-- If a request has no Technician assigned, it remains `Submitted` and is visible to the
-  Administrator, but not to any Technician.
+- If a request has no Technician assigned, it enters `Awaiting assignment` and is visible in the
+  read-only Administrator queue, but not to any Technician.
 - If required request details are missing, the Customer is told what is missing and the request is
   not submitted.
 - If the Customer has no preferred time, they can indicate no preference; the request does not

@@ -6,6 +6,7 @@ import BusinessPage from "./pages/customer/BusinessPage.tsx";
 import RequestDetailsPage from "./pages/customer/RequestDetailsPage.tsx";
 import RequestsPage from "./pages/customer/RequestsPage.tsx";
 import ServicesPage from "./pages/customer/ServicesPage.tsx";
+import { AdminRoutes } from "./pages/admin/AdminRoutes.tsx";
 
 export default function App() {
   return (
@@ -30,6 +31,8 @@ export default function App() {
       <Route path="/customer/requests/:requestId" element={
         <RoleRoute allowedRole="Customer"><RequestDetailsPage /></RoleRoute>
       } />
+      <Route path="/admin" element={<Navigate to="/admin/requests" replace />} />
+      <Route path="/admin/requests" element={<AdminRoutes />} />
       <Route path="*" element={<main className="empty-state"><h1>Page not found</h1><a href="/sign-up">Return to Plain</a></main>} />
     </Routes>
   );

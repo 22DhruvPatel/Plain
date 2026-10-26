@@ -46,6 +46,7 @@ package manifest, Supabase project, migrations, or schema to extend.
 | TypeScript, React 19, Vite, React Router, Supabase JS, lucide-react | Constitution-required application stack and authentication/data access. |
 | Vitest | Fast unit and component-level tests for validation and deterministic matching rules. |
 | `@types/react`, `@types/react-dom` | Provide JSX and React DOM types required for strict TypeScript checks; no runtime code is added. |
+| `@types/node` | Type the local Playwright test-process fixtures and environment access; development-only, with no browser runtime code. |
 | ESLint and typescript-eslint | Enforce the planned lint gate with TypeScript-aware rules and a flat ESLint config. |
 | Playwright | One cross-role browser workflow is justified for sign-up, request submission, assignment, status updates, and route behavior. |
 | k6 | Measures the exact SC-007 staging workload with 20 concurrent virtual users and asserts p95 and error-rate thresholds. |
@@ -102,8 +103,10 @@ with 5 to 100 staff, one Customer per business, and Customer, Technician, and Ad
   automatically retries the rule. A read-only Administrator alert appears after a configurable
   threshold, defaulting to 15 minutes.
 - **Atomic assignment**: Candidate selection, count evaluation, assignment row, request status, and
-  audit record commit in one database transaction. Candidate rows are locked during selection; use
-  a pattern such as `FOR UPDATE SKIP LOCKED` so concurrent submissions cannot use stale counts.
+  audit record commit in one database transaction. Candidate rows are locked in stable Technician ID
+  order with blocking `FOR UPDATE`, then open counts are read in a subsequent statement. This makes
+  concurrent submissions wait and see the latest committed assignments; `SKIP LOCKED` could
+  incorrectly treat temporarily locked candidates as ineligible without a separate retry queue.
 - **Urgency**: The only values are `Low`, `Normal`, and `Urgent`. Urgency is displayed and used for
   sorting only; it creates no timer, deadline, or service-level agreement.
 - **Preferred time**: Optional and not a booking. Store it as a timestamp with the business's

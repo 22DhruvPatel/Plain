@@ -357,6 +357,116 @@ form button[type="submit"] {
   color: var(--muted);
 }
 
+.admin-request-queue {
+  margin-top: 2rem;
+}
+
+.queue-heading,
+.admin-request-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.queue-heading {
+  margin-bottom: 1.25rem;
+}
+
+.queue-heading p,
+.admin-request-card p,
+.admin-request-details {
+  color: var(--muted);
+}
+
+.queue-alert-count {
+  font-weight: 700;
+}
+
+.admin-request-list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-request-card {
+  display: grid;
+  gap: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 1.1rem;
+  background: var(--paper);
+}
+
+.admin-request-heading h3 {
+  margin: 0;
+}
+
+.request-status {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  color: var(--green-dark);
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.admin-request-details {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.3fr) 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.admin-request-details dt {
+  font-weight: 650;
+}
+
+.admin-request-details dd {
+  margin: 0;
+}
+
+.assignment-audit {
+  border-top: 1px solid var(--line);
+  padding-top: 0.7rem;
+}
+
+.assignment-audit summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.assignment-audit p,
+.assignment-audit ul,
+.assignment-audit ol {
+  margin-top: 0.5rem;
+}
+
+.admin-audit-events {
+  margin-top: 2.5rem;
+}
+
+.admin-audit-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-audit-list li {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0;
+}
+
+.admin-audit-list time {
+  color: var(--muted);
+}
+
 @media (max-width: 600px) {
   .site-header {
     flex-wrap: wrap;
@@ -380,5 +490,14 @@ form button[type="submit"] {
   .history-list li {
     flex-direction: column;
     gap: 0.2rem;
+  }
+
+  .queue-heading,
+  .admin-request-heading {
+    flex-direction: column;
+  }
+
+  .admin-audit-list li {
+    grid-template-columns: 1fr;
   }
 }

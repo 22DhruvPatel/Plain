@@ -68,9 +68,10 @@ export function ServiceRequestForm({
 
   if (submitted) {
     return (
-      <section className="confirmation-card" role="status" aria-labelledby="request-submitted-title">
+      <section className="confirmation-card" role="status" aria-labelledby="request-received-title">
         <p className="eyebrow">Request received</p>
-        <h2 id="request-submitted-title">Submitted</h2>
+        <h2 id="request-received-title">Request received</h2>
+        <p>Plain is matching your request automatically. Track its current status in My requests.</p>
         <p>Your preferred time is a request, not a confirmed appointment.</p>
         <p>No payment is collected for service requests.</p>
         <Link className="button-link" to="/customer/requests">View your requests</Link>

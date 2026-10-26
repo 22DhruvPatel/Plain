@@ -130,6 +130,16 @@ on the machine, install the pinned Playwright browser once with `npx playwright 
    as Administrator; database access is denied. Attempt to submit a Network Check configuration
    change or credential field; the feature exposes neither operation.
 
+The automatic-assignment browser workflow provisions synthetic local accounts using the local
+Supabase service-role key in the Playwright test process. Obtain it from
+`npx supabase status -o env` and set it as `SUPABASE_SERVICE_ROLE_KEY`; do not use a `VITE_` prefix
+or expose it to the browser. The browser uses only the anon key, and the test verifies that
+Administrator assignment writes are denied.
+
+The aged-awaiting alert threshold defaults to 15 minutes. A trusted database owner may configure
+it by updating `private.workflow_settings.awaiting_assignment_alert_threshold_minutes`; application
+roles have no write access to this setting.
+
 ## SC-007 Staging Load Test
 
 Use a staging Supabase project in a Canadian region, on the same plan tier planned for production.

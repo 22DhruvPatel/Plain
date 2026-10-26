@@ -115,24 +115,26 @@ automatic retry, and denied Administrator assignment writes.
 
 ### Tests for User Story 2
 
-- [ ] T036 [P] [US2] [Technician] Add unit tests in `tests/unit/matching/assignTechnician.test.ts` proving a Standard Technician can receive Network Check, cannot receive Account and Password Recovery or New Employee Setup, a higher-tier request awaits assignment when only Standard Technicians exist, and among eligible Technicians the fewest-open rule/stable-ID tie-break/no-eligible behavior is correct.
-- [ ] T037 [P] [US2] [Technician, Administrator] Add database tests that submit concurrent requests and assert candidate open-request counts stay correct, no request is assigned twice, and no two concurrent decisions use stale counts; also deny Administrator INSERT/UPDATE/DELETE on assignment records in `supabase/tests/assignment_concurrency.test.sql` and `supabase/tests/admin_assignment_write_denied.test.sql`.
+- [X] T036 [P] [US2] [Technician] Add unit tests in `tests/unit/matching/assignTechnician.test.ts` proving a Standard Technician can receive Network Check, cannot receive Account and Password Recovery or New Employee Setup, a higher-tier request awaits assignment when only Standard Technicians exist, and among eligible Technicians the fewest-open rule/stable-ID tie-break/no-eligible behavior is correct.
+- [X] T037 [P] [US2] [Technician, Administrator] Add database tests that submit concurrent requests and assert candidate open-request counts stay correct, no request is assigned twice, and no two concurrent decisions use stale counts; also deny Administrator INSERT/UPDATE/DELETE on assignment records in `supabase/tests/assignment_concurrency.test.sql` and `supabase/tests/admin_assignment_write_denied.test.sql`.
 
 ### Implementation for User Story 2
 
-- [ ] T038 [US2] [Technician] Implement FR-009 rule v1 in `supabase/migrations/20261018000800_automatic_assignment.sql`: select the eligible Technician with fewest open requests, tie-break by stable Technician ID, and append an audit record containing all eligible candidates' open-request counts and the selected Technician's count; execute selection and assignment in one transaction with candidate row locking (for example `FOR UPDATE SKIP LOCKED`).
-- [ ] T039 [US2] [Technician] Update request submission and eligibility-change handling to invoke atomic assignment; move no-eligible requests to `Awaiting assignment`, retry automatically when eligibility changes, and configure the read-only alert threshold with a 15-minute default in `supabase/migrations/20261018000900_match_on_request_submission.sql`.
-- [ ] T040 [US2] [Administrator] Add a role-checked, read-only Administrator operation for all requests, assignment decisions, audit records, and requests past the configurable awaiting-assignment threshold in `supabase/migrations/20261018001000_admin_request_queue.sql`.
-- [ ] T041 [P] [US2] [Administrator] Add queue loading, empty, error, pagination, aged-alert, and no-assignment-control component tests in `tests/components/AdminRequestQueue.test.tsx`.
-- [ ] T042 [US2] [Administrator] Implement the paginated read-only Administrator request and aged-awaiting alert views without assign/reassign controls in `src/pages/admin/RequestsPage.tsx` and `src/components/service-requests/AdminRequestQueue.tsx`.
-- [ ] T043 [US2] [Administrator] Add the Administrator route guard for navigation only in `src/pages/admin/AdminRoutes.tsx`; retain database authorization for all queue data.
-- [ ] T044 [US2] [Administrator] Add an end-to-end test that submits a synthetic request, checks rule-v1 assignment and unmatched retry behavior, and verifies UI/API assignment and reassignment attempts by Administrator are denied in `tests/e2e/automatic-assignment.spec.ts`.
+- [X] T038 [US2] [Technician] Implement FR-009 rule v1 in `supabase/migrations/20261018000800_automatic_assignment.sql`: select the eligible Technician with fewest open requests, tie-break by stable Technician ID, and append an audit record containing all eligible candidates' open-request counts and the selected Technician's count; execute selection and assignment in one transaction with candidate rows locked using `FOR UPDATE` in stable ID order.
+- [X] T039 [US2] [Technician] Update request submission and eligibility-change handling to invoke atomic assignment; move no-eligible requests to `Awaiting assignment`, retry automatically when eligibility changes, and configure the read-only alert threshold with a 15-minute default in `supabase/migrations/20261018000900_match_on_request_submission.sql`.
+- [X] T040 [US2] [Administrator] Add role-checked, read-only Administrator operations for all requests, assignment decisions, audit records, and requests past the configurable awaiting-assignment threshold in `supabase/migrations/20261018001000_admin_request_queue.sql`.
+- [X] T041 [P] [US2] [Administrator] Add queue loading, empty, error, pagination, aged-alert, audit-event, and no-assignment-control component tests in `tests/components/AdminRequestQueue.test.tsx`.
+- [X] T042 [US2] [Administrator] Implement the paginated read-only Administrator request, audit-event, and aged-awaiting alert views without assign/reassign controls in `src/pages/admin/RequestsPage.tsx` and `src/components/service-requests/AdminRequestQueue.tsx`.
+- [X] T043 [US2] [Administrator] Add the Administrator route guard for navigation only in `src/pages/admin/AdminRoutes.tsx`; retain database authorization for all queue data.
+- [X] T044 [US2] [Administrator] Add an end-to-end test that submits concurrent synthetic requests, checks rule-v1 assignment and unmatched retry behavior, and verifies UI/API assignment and reassignment attempts by Administrator are denied in `tests/e2e/automatic-assignment.spec.ts`.
 
-**Checkpoint**: Run `npx supabase test db`, `npm run test:unit`, and
-`npx playwright test tests/e2e/automatic-assignment.spec.ts`; then inspect an assigned and an
-`Awaiting assignment` synthetic request locally. Verify concurrent requests preserve counts and
-Administrators have no assignment write path. No real verification provider or verification screen
-is part of this phase.
+**Checkpoint**: Verified 2026-10-25. `npx supabase test db` passes all 13 suites and 163
+assertions; `npm run test:unit` passes all 26 tests; `npm run test:e2e` passes both browser workflows,
+including concurrent submissions, candidate-count auditing, no-match retry, and denied
+Administrator assignment writes. `npm run typecheck`, `npm run lint`, `npm run test:seed`, and
+`npm run build` pass. Assigned and `Awaiting assignment` states, the read-only Administrator queue,
+and the 15-minute default alert are covered with synthetic local data. No real verification provider
+or verification screen is part of this phase.
 
 ---
 

@@ -116,14 +116,15 @@ of the browser and avoid a broad service-role application API.
   and Password Recovery or New Employee Setup. Network/firewall configuration services are out of
   scope and require a separate future specification.
   breaks ties. Record open-request counts for every eligible candidate and the selected Technician.
-- Assignment selection and creation are atomic: lock candidate rows during count evaluation and
-  assignment, then commit the request status and audit record together. Use row locking such as
-  `FOR UPDATE SKIP LOCKED` so parallel submissions cannot double-assign or rely on stale counts.
+- Assignment selection and creation are atomic: lock eligible candidate rows in stable Technician
+  ID order with blocking `FOR UPDATE`, read open counts in a subsequent statement, then commit the
+  request status and audit record together. Concurrent submissions wait and see the latest committed
+  counts; `SKIP LOCKED` could otherwise mistake temporarily locked candidates for no eligibility.
 - No eligible Technician transitions the request to `Awaiting assignment`. An eligibility change
   triggers an automatic retry. Administrators only see the aged unmatched alert list and cannot
   assign or reassign.
-- The read-only alert age uses `AWAITING_ASSIGNMENT_ALERT_THRESHOLD_MINUTES`, default `15`; configure
-  it through trusted server configuration, not a browser-controlled value.
+- The read-only alert age uses `private.workflow_settings.awaiting_assignment_alert_threshold_minutes`,
+  default `15`; only a trusted database owner may configure it. It is never browser-controlled.
 - Skill-based, rating-based, and AI-assisted matching, Technician decline, availability, timeouts,
   and reassignment are out of scope for this slice.
 
