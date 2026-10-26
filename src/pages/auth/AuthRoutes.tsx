@@ -14,6 +14,7 @@ function SignInPage() {
   if (loading) return <p role="status">Loading account...</p>;
   if (user && !profile) return <Navigate to="/sign-up" replace />;
   if (profile?.role_name === "Customer") return <Navigate to="/customer/services" replace />;
+  if (profile?.role_name === "Technician") return <Navigate to="/technician/requests" replace />;
   if (profile?.role_name === "Administrator") return <Navigate to="/admin/requests" replace />;
   if (user && profile) return <p role="status">This account does not have access to the Customer workspace.</p>;
 
@@ -70,7 +71,13 @@ function AuthCallback() {
   if (!profile) return <Navigate to="/sign-up" replace />;
   return (
     <Navigate
-      to={profile.role_name === "Customer" ? "/customer/services" : profile.role_name === "Administrator" ? "/admin/requests" : "/sign-in"}
+      to={
+        profile.role_name === "Customer"
+          ? "/customer/services"
+          : profile.role_name === "Technician"
+            ? "/technician/requests"
+            : "/admin/requests"
+      }
       replace
     />
   );

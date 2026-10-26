@@ -123,7 +123,8 @@ on the machine, install the pinned Playwright browser once with `npx playwright 
 6. A request with no eligible Technician enters `Awaiting assignment`; its read-only Administrator
    alert appears after the configured threshold (default 15 minutes).
 7. Every status transition creates exactly one immutable history entry with the correct actor and
-   timestamp; out-of-order transitions are rejected without changing the request.
+   timestamp; out-of-order transitions are rejected without changing the request. Repeating a
+   successful transition action is idempotent and does not append another history entry.
 8. Attempt to set the role to `Administrator` from browser inputs or editable Auth metadata; the
    database profile and effective permissions remain unchanged.
 9. Attempt to read or write `technician_tier` and `dev_verified` as the Technician and to write them
@@ -139,6 +140,12 @@ Administrator assignment writes are denied.
 The aged-awaiting alert threshold defaults to 15 minutes. A trusted database owner may configure
 it by updating `private.workflow_settings.awaiting_assignment_alert_threshold_minutes`; application
 roles have no write access to this setting.
+
+The Phase 5 browser workflow uses synthetic Customer and Technician accounts. Run it with the local
+Supabase API URL and anon key plus the local service-role key in `SUPABASE_SERVICE_ROLE_KEY` for
+test fixture setup. It verifies that an unrelated Technician cannot view or update the request,
+the assigned Technician can progress and complete it, and the owning Customer sees the same final
+status and history.
 
 ## SC-007 Staging Load Test
 

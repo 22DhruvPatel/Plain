@@ -37,8 +37,8 @@ feature does not promise a particular Technician to the Customer.
 
 | Route | Screen contract |
 |---|---|
-| `/technician/requests` | List only currently assigned requests, with status and pagination. |
-| `/technician/requests/:requestId` | Show the assigned request's minimum necessary service and customer/business context, its status history, and valid next action. |
+| `/technician/requests` | List only currently assigned requests, with status, business/service summary, and pagination. Show loading, empty, and error states. |
+| `/technician/requests/:requestId` | Show the assigned request's minimum necessary service and business context, its status history, and only the valid next action: start work from `Assigned`, or mark complete from `In progress`. An unavailable or unassigned request is shown as unavailable. |
 
 An assigned Technician can move `Assigned` to `In progress`, then `In progress` to `Completed`.
 Other status actions are absent or disabled in the UI and rejected by the database operation. A
@@ -70,6 +70,8 @@ operations. There is no manual assignment control in this feature.
 Every successful transition appends one status-history record with previous status, new status,
 actor type and ID when applicable, and timestamp. A rejected action changes neither request nor
 history. Repeated matching or transition requests do not create duplicate assignments or events.
+Customers see the status timeline with the actor category and timestamp, not actor account IDs or
+other sensitive history fields.
 
 ## Shared Interaction and Privacy Expectations
 

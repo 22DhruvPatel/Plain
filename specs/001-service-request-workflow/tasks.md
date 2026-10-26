@@ -99,8 +99,9 @@ request with no payment, and confirm the Customer sees only that business's requ
 
 **Checkpoint**: Verified 2026-10-25. `npm run test:unit` passes all 13 tests; `npx supabase test
 db` passes all 11 suites and 133 assertions; `npm run test:e2e` passes the synthetic signup-to-request
-workflow and verifies a second business sees an empty request list. The browser shows `Submitted`,
-the preferred-time disclaimer, and no payment step.
+workflow and verifies a second business sees an empty request list. The browser confirms request
+receipt, the preferred-time disclaimer, no payment step, and the automatic status through the
+request list.
 
 ---
 
@@ -149,20 +150,23 @@ updated history.
 
 ### Tests for User Story 3
 
-- [ ] T045 [P] [US3] [Technician] Add pgTAP tests for allowed assigned-Technician transitions, wrong Technician denial, out-of-order transition denial, immutable history, correct actor/time, and idempotent retry in `supabase/tests/request_status_transitions.test.sql`.
-- [ ] T046 [P] [US3] [Technician] Add status-action service tests for success, stale state, permission errors, and safe user feedback in `tests/unit/serviceRequests/updateStatus.test.ts`.
+- [X] T045 [P] [US3] [Technician] Add pgTAP tests for allowed assigned-Technician transitions, wrong Technician denial, out-of-order transition denial, immutable history, correct actor/time, and idempotent retry in `supabase/tests/request_status_transitions.test.sql`.
+- [X] T046 [P] [US3] [Technician] Add status-action service tests for success, stale state, permission errors, and safe user feedback in `tests/unit/serviceRequests/updateStatus.test.ts`.
 
 ### Implementation for User Story 3
 
-- [ ] T047 [US3] [Technician] Add the atomic status transition operation that appends exactly one history record in `supabase/migrations/20261018001100_request_status_transitions.sql`.
-- [ ] T048 [US3] [Technician] Implement the assigned-Technician status action service in `src/lib/service-requests/updateRequestStatus.ts`.
-- [ ] T049 [US3] [Technician] Implement assigned-request list/detail screens with only valid next actions in `src/pages/technician/RequestsPage.tsx` and `src/pages/technician/RequestDetailsPage.tsx`.
-- [ ] T050 [US3] [Customer] Display the owning Customer's status timeline without sensitive history data in `src/components/service-requests/RequestStatusHistory.tsx` and `src/pages/customer/RequestDetailsPage.tsx`.
-- [ ] T051 [US3] [Technician] Add the end-to-end Technician progress test, including denial for a Technician assigned to a different request, in `tests/e2e/technician-request-progress.spec.ts`.
+- [X] T047 [US3] [Technician] Add the atomic status transition operation that appends exactly one history record in `supabase/migrations/20261018001100_request_status_transitions.sql`.
+- [X] T048 [US3] [Technician] Implement the assigned-Technician status action service in `src/lib/service-requests/updateRequestStatus.ts`.
+- [X] T049 [US3] [Technician] Implement assigned-request list/detail screens with only valid next actions in `src/pages/technician/RequestsPage.tsx` and `src/pages/technician/RequestDetailsPage.tsx`.
+- [X] T050 [US3] [Customer] Display the owning Customer's status timeline without sensitive history data in `src/components/service-requests/RequestStatusHistory.tsx` and `src/pages/customer/RequestDetailsPage.tsx`.
+- [X] T051 [US3] [Technician] Add the end-to-end Technician progress test, including denial for a Technician assigned to a different request, in `tests/e2e/technician-request-progress.spec.ts`.
 
-**Checkpoint**: Run `npx supabase test db`, `npm run test:unit`, and
-`npx playwright test tests/e2e/technician-request-progress.spec.ts`; then verify the Technician and
-owning Customer see the same final status and exactly one history record per transition.
+**Checkpoint**: Verified 2026-10-26. `npx supabase test db` passes all 14 suites and 183
+assertions, including authorized transitions, wrong-Technician denial, idempotent retries, history
+immutability, and actor/time checks. `npm run test:unit` passes all 33 tests;
+`npm run test:e2e` passes all three browser workflows, including the Technician progress flow and
+the owning Customer's matching final status and four-entry timeline. `npm run typecheck`,
+`npm run lint`, and `npm run build` pass.
 
 ---
 

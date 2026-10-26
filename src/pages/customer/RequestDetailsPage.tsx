@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.tsx";
+import { RequestStatusHistory, type RequestStatusHistoryEntry } from "../../components/service-requests/RequestStatusHistory.tsx";
 import { getCustomerBusiness } from "../../lib/service-requests/createRequest.ts";
 import { getSupabaseClient } from "../../lib/supabase/client.ts";
 import { CustomerNavigation } from "./CustomerNavigation.tsx";
@@ -19,13 +20,6 @@ interface RequestDetails {
   preferred_time_at: string | null;
   created_at: string;
   service_catalog: ServiceDetails | ServiceDetails[] | null;
-}
-
-interface StatusHistoryItem {
-  id: string;
-  previous_status: string | null;
-  new_status: string;
-  changed_at: string;
 }
 
 function formatDate(value: string, timeZone: string): string {
@@ -47,7 +41,7 @@ export default function RequestDetailsPage() {
   const { requestId } = useParams();
   const { profile } = useAuth();
   const [request, setRequest] = useState<RequestDetails | null>(null);
-  const [history, setHistory] = useState<StatusHistoryItem[]>([]);
+  const [history, setHistory] = useState<RequestStatusHistoryEntry[]>([]);
   const [timeZone, setTimeZone] = useState("UTC");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +63,7 @@ export default function RequestDetailsPage() {
             .eq("id", requestId)
             .maybeSingle(),
           client.from("request_status_history")
-            .select("id, previous_status, new_status, changed_at")
+            .select("id, previous_status, new_status, actor_type, changed_at")
             .eq("request_id", requestId)
             .order("changed_at"),
           getCustomerBusiness(profile.business_id),
@@ -82,7 +76,7 @@ export default function RequestDetailsPage() {
         }
         if (active) {
           setRequest(requestResult.data as RequestDetails);
-          setHistory((historyResult.data ?? []) as StatusHistoryItem[]);
+          setHistory((historyResult.data ?? []) as RequestStatusHistoryEntry[]);
           setTimeZone(business.time_zone);
         }
       } catch (cause) {
@@ -125,16 +119,7 @@ export default function RequestDetailsPage() {
               )}
             </dl>
             <h2>Status history</h2>
-            {history.length === 0
-              ? <p>Status history is not available.</p>
-              : <ol className="history-list">
-                {history.map((item) => (
-                  <li key={item.id}>
-                    <strong>{item.new_status}</strong>
-                    <time dateTime={item.changed_at}>{formatDate(item.changed_at, timeZone)}</time>
-                  </li>
-                ))}
-              </ol>}
+            <RequestStatusHistory entries={history} timeZone={timeZone} />
           </>
         )}
       </main>
