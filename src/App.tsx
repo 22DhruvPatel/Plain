@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { RoleRoute } from "./components/routing/RoleRoute.tsx";
 import { AuthRoutes } from "./pages/auth/AuthRoutes.tsx";
+import LandingPage from "./pages/landing/LandingPage.tsx";
 import NewRequestPage from "./pages/customer/NewRequestPage.tsx";
 import BusinessPage from "./pages/customer/BusinessPage.tsx";
 import RequestDetailsPage from "./pages/customer/RequestDetailsPage.tsx";
@@ -13,7 +14,7 @@ import TechnicianRequestDetailsPage from "./pages/technician/RequestDetailsPage.
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/sign-up" replace />} />
+      <Route path="/" element={<LandingPage />} />
       <Route path="/sign-up" element={<AuthRoutes />} />
       <Route path="/sign-in" element={<AuthRoutes />} />
       <Route path="/auth/callback" element={<AuthRoutes />} />

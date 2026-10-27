@@ -102,6 +102,63 @@ The pgTAP suite must include one file per exposed table and assert both grants a
 The Playwright suite covers a Customer signup/request, automatic assignment, Technician status
 updates, Customer status visibility, and role-based routes. If browser binaries are not installed
 on the machine, install the pinned Playwright browser once with `npx playwright install chromium`.
+`npm run test:e2e` also runs the Customer, Technician, and Administrator keyboard/focus and
+responsive-view checks in `tests/e2e/accessibility-and-responsive.spec.ts`. Browser tests that
+create Auth fixtures require the local Supabase URL, anon key, and service-role key in the test
+process; the accessibility test rejects non-local Supabase URLs before using the service-role key.
+`npx supabase test db` includes the request-list pagination/RLS test.
+
+## SC-007 Staging Load Test
+
+The load profile is a hosted staging operation, not a local capacity certification. Before running
+it, confirm an approved Supabase project in Canada Central (`ca-central-1`) and its plan tier matches
+the production-planned tier. Obtain authorization to create synthetic data and incur the project's
+load/cost. The profile only seeds an empty Auth/business/request dataset; it refuses to run if any
+Auth users, profiles, businesses, or requests already exist. Do not use production or a project with
+real client data. Check the database URL hostname against the approved staging project reference
+before connecting.
+
+`supabase/seed/load-profile.sql` is an explicit psql script and is not included in the normal
+`supabase db reset` seed list. It requires both `allow_load_profile_seed=true` and a unique
+synthetic password of at least 12 characters for `load-customer@example.test`. Keep the staging
+database URL and password only in the current PowerShell process; never put them in `.env.local`,
+Vite variables, or source control. For example, after independently verifying the approved staging
+database URL and setting the variables:
+
+```powershell
+$env:STAGING_DATABASE_URL = "<approved staging database URL>"
+$env:LOAD_TEST_PASSWORD = "<unique synthetic password>"
+psql $env:STAGING_DATABASE_URL `
+  -v allow_load_profile_seed=true `
+  -v "load_test_password=$env:LOAD_TEST_PASSWORD" `
+  -f .\supabase\seed\load-profile.sql
+```
+
+The SQL transaction creates exactly 500 synthetic businesses, 5,000 Auth users/profiles, and
+50,000 synthetic requests, checks those totals, analyzes the relevant tables, and prints RLS-aware
+request-list query plans. The deterministic request ID for the first synthetic Customer is
+`20000000-0000-4000-8000-000000000001`. Keep that Customer's password and ID in the test process
+only. Never use a service-role key for k6 requests.
+
+Run the load profile from a machine with k6 installed. Set the following variables from the
+approved staging project and the synthetic Customer just seeded, then run the checked-in 20-VU,
+15-minute profile:
+
+```powershell
+$env:STAGING_SUPABASE_URL = "<approved staging API URL>"
+$env:STAGING_SUPABASE_ANON_KEY = "<staging anon key>"
+$env:STAGING_TEST_EMAIL = "load-customer@example.test"
+$env:STAGING_TEST_PASSWORD = $env:LOAD_TEST_PASSWORD
+$env:STAGING_TEST_REQUEST_ID = "20000000-0000-4000-8000-000000000001"
+k6 run .\tests\load\request-views.js
+```
+
+`tests/load/request-views.js` authenticates as that Customer and exercises its paginated request
+list and one owned request's status/history view using only the anon key and Customer access token.
+It fails if either view's p95 is 500 ms or higher, its error rate is 1% or higher, or the requests
+return an invalid/unbounded result. Record the approved project reference, region, plan tier,
+seed totals, test duration, p95, and error rates before marking T052 complete. A passing local test
+does not satisfy SC-007; no hosted target or plan tier has been approved for this implementation.
 
 ## Required Acceptance Scenarios
 

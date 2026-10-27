@@ -71,6 +71,9 @@ async function expectVisibleKeyboardFocus(page: Page): Promise<void> {
 
 test("Customer, Technician, and Administrator journeys are keyboard-usable and responsive", async ({ page }) => {
   const url = requiredEnvironmentValue("VITE_SUPABASE_URL");
+  if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) {
+    throw new Error("Accessibility browser fixtures may only use the local Supabase project.");
+  }
   const serviceRoleKey = requiredEnvironmentValue("SUPABASE_SERVICE_ROLE_KEY");
   const adminClient = createClient(url, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -117,6 +120,11 @@ test("Customer, Technician, and Administrator journeys are keyboard-usable and r
     .click();
   await expect(page.getByLabel("Describe what you need")).toBeVisible();
   await expect(page.getByLabel("Urgency")).toBeVisible();
+  for (const field of ["Service", "Describe what you need", "Urgency", "Preferred local time (optional)"]) {
+    const labeledField = page.getByLabel(field, { exact: true });
+    await expect(labeledField).toBeVisible();
+    expect(await labeledField.getAttribute("id")).toBeTruthy();
+  }
   await page.getByLabel("Describe what you need").fill(requestSummary);
   await page.getByLabel("Urgency").selectOption("Normal");
   await page.getByRole("button", { name: "Submit request" }).click();
